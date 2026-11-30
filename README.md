@@ -1,6 +1,6 @@
 # 캠퍼스 분실물
 
-교내에서 잃어버린 물건과 주운 물건을 한곳에서 올리고 찾아가는 서비스 웹페이지입니다. 7주차에는 사용자가 **분실·습득 제보를 시작부터 완료까지 직접 마칠 수 있는 단계별 흐름**을 구현했습니다. 중간고사에서는 7주차 흐름의 끝(완료 화면)에 이어 **완료한 제보를 '내 제보 목록'에서 다시 보거나, 물건을 찾았을 때 취소할 수 있는 기능**을 추가했습니다. 10주차에는 **상단 메뉴와 현재 위치 표시, 모바일 메뉴 버튼, 내 제보 목록의 상태 필터**를 더해 원하는 영역으로 이동하고 제보를 골라 볼 수 있게 했습니다. 11주차에는 **색 대비·비색상 상태 표시, 구체적인 이미지 대체 텍스트, 본문 바로가기 링크, 브라우저 탭 제목 동기화, Esc 닫기와 취소 후 초점 복귀** 등 웹 접근성 개선을 적용했습니다.
+교내에서 잃어버린 물건과 주운 물건을 한곳에서 올리고 찾아가는 서비스 웹페이지입니다. 7주차에는 사용자가 **분실·습득 제보를 시작부터 완료까지 직접 마칠 수 있는 단계별 흐름**을 구현했습니다. 중간고사에서는 7주차 흐름의 끝(완료 화면)에 이어 **완료한 제보를 '내 제보 목록'에서 다시 보거나, 물건을 찾았을 때 취소할 수 있는 기능**을 추가했습니다. 10주차에는 **상단 메뉴와 현재 위치 표시, 모바일 메뉴 버튼, 내 제보 목록의 상태 필터**를 더해 원하는 영역으로 이동하고 제보를 골라 볼 수 있게 했습니다. 11주차에는 **색 대비·비색상 상태 표시, 구체적인 이미지 대체 텍스트, 본문 바로가기 링크, 브라우저 탭 제목 동기화, Esc 닫기와 취소 후 초점 복귀** 등 웹 접근성 개선을 적용했습니다. 12주차에는 **공통 디자인 토큰·버튼·선택 카드, 반응형 왼쪽 사이드바/접이식 탐색, 데이터 기반 제보 카드와 재사용 UI 컴포넌트 3종(주요 기능 탭, 자주 묻는 질문 아코디언, 제보 상세 모달)**을 정리해 반복 가능한 인터페이스 구조로 확장했습니다.
 
 - 배포 주소: https://sejongy00.github.io/scu-uiuxprogramming/
 - GitHub 저장소: https://github.com/sejongY00/scu-uiuxprogramming
@@ -83,6 +83,45 @@ Chromium에서 화면 너비를 1100px·768px·390px로 맞추고 직접 조작�
 | Console 오류 (브라우저가 자동 요청하는 `favicon.ico` 404 제외) | 없음 | 없음 | 없음 |
 
 390px에서는 버튼이 화면 너비로 늘어나 세로로 쌓이고(주 버튼이 위), 입력창·날짜 선택·확인 목록이 화면 안에 들어옵니다. 배포 페이지(https://sejongy00.github.io/scu-uiuxprogramming/)에서도 같은 항목을 확인했습니다.
+
+## 12주차 UI 컴포넌트와 반복 가능한 인터페이스 구조
+
+- **선택한 반복 UI와 사용자 행동**:
+  - **반응형 탐색 메뉴**: 넓은 화면에서는 왼쪽 고정 사이드바의 메뉴(서비스 소개·단계별 제보·내 제보 목록·자주 묻는 질문)와 `＋ 새 제보 작성하기` 바로가기로 구역을 오가고, 좁은 화면에서는 `메뉴 열기`/`메뉴 닫기` 버튼으로 목록을 펼쳐 이동합니다.
+  - **데이터 기반 제보 카드**: 완료된 제보가 같은 틀의 카드 2열 목록(700px 이하는 1열)으로 쌓이며, 사용자는 카드에서 접수 상태·접수번호·접수 날짜·물건 요약을 비교하고 `내용 보기`로 상세 모달을 열거나 `찾았어요 (제보 취소)`↔`취소 되돌리기`로 상태를 전환합니다.
+  - **재사용 UI 컴포넌트 3종(탭·아코디언·모달)**: 주요 기능 탭에서 분실 제보·습득 등록·건물별 모아보기 안내를 전환하고, 자주 묻는 질문 아코디언에서 필요한 항목만 펼쳐 확인하며, 제보 상세 모달에서 카드에 생략된 상세 장소·보관 장소·이메일을 확인하고 취소/되돌리기까지 바로 처리합니다.
+- **공통으로 맞춘 색·크기·간격과 상태별 변화**:
+  - **디자인 토큰과 다크 테마**: `:root`에 브랜드 보라 계열(`--color-accent`, `--color-accent-strong`, `--color-accent-soft`, `--color-accent-wash`, `--color-accent-line`, `--color-accent-ink`), 표면·글자·선(`--color-page`, `--color-surface`, `--color-ink`, `--color-ink-muted`, `--color-line`), 상태 색(`--color-danger`, `--color-success`, `--color-neutral-wash`), 데스크톱 사이드바·그림자·모달 배경(`--color-nav-*`, `--color-shadow`, `--color-backdrop`) 토큰을 모았습니다. 어두운 테마(`body.dark`)는 같은 토큰 이름만 덮어써 모든 컴포넌트가 4.5:1 이상의 글자 대비를 유지합니다.
+  - **공통 버튼과 선택 카드**: 모든 버튼에 공통 기본 클래스(`.button`: `min-height: 44px`, `padding: 10px 16px`, `border-radius: 10px`, `:focus-visible` 3px 외곽선·`outline-offset: 3px`)를 적용하고 `.primary-button`·`.secondary-button`·`.text-button`·`.theme-button`·`.filter-button` 변형으로 역할을 나눴습니다. 제보 카드의 동작 버튼(`.report-actions .button`)은 `min-height: 48px`로 터치 영역을 넓혔습니다. 단계별 제보의 라디오 선택 카드(`.flow-field .choice`)는 선택 상태(`:has(input:checked)` + `input:checked + span`의 강조 테두리·배경·안쪽 링·굵은 글자)와 키보드 초점(`:has(input:focus-visible)`의 바깥 3px 아웃라인)을 서로 다르게 표현했습니다.
+  - **상태에 따라 달라지는 문구와 모양**: 현재 메뉴는 `.is-current`와 `aria-current="location"`으로 데스크톱에서는 배경·왼쪽 3px 막대, 상단 바에서는 밑줄·굵기로 표시됩니다. 모바일 메뉴 버튼은 `메뉴 열기`↔`메뉴 닫기`와 `aria-expanded`가 함께 바뀌고, 제보 카드와 모달은 `접수됨`↔`취소됨` 배지, 점선 테두리·중립 배경(`.is-cancelled`), `찾았어요 (제보 취소)`↔`취소 되돌리기` 버튼으로 전환됩니다. 빈 목록 안내도 전체 제보가 없을 때(`제보하러 가기`)와 필터 결과만 없을 때(`전체 보기`)를 구분해 보여 줍니다.
+- **넓은 화면과 좁은 화면 확인 결과 및 상태 변화**:
+  - **넓은 화면(901px 이상, 1100px·901px)**: `.site-header`가 왼쪽 250px 고정 사이드바로 전환되고 `.sidebar-cta`(`＋ 새 제보 작성하기`)가 표시됩니다. `main`과 `.site-footer`는 `margin: 0 auto 0 250px`으로 배치되어 본문 겹침이나 가로 넘침이 없으며, 제보 카드 목록은 2열로 표시됩니다.
+  - **중간 화면(601~900px, 900px·768px / 700px 이하)**: `.sidebar-cta`가 숨겨지고 상단 고정 헤더와 `#menu-toggle` 접이식 메뉴로 바뀝니다. `768px` 이하에서는 탭과 버튼·요약 목록이 세로 배치로 바뀌고, `700px` 이하에서는 제보 카드 목록이 1열로 전환됩니다.
+  - **좁은 화면(600px 이하, 390px)**: 상단 접이식 메뉴가 버튼 클릭·`Esc`·링크 선택에 맞춰 열리고 닫히며, 카드와 모달 버튼이 전체 너비로 쌓여 밝은·어두운 테마 모두 가로 스크롤 없이 조작됩니다.
+  - **상태 변화**: 탭 전환, 아코디언 개별 열기/닫기, 모달 열기/닫기 및 모달 안 취소·되돌리기와 목록 동기화, 카드 취소/되돌리기 시 다른 카드 무영향, 상태 필터(`전체`/`접수됨`/`취소됨`) 및 빈 상태 `전체 보기` 복귀까지 일관되게 동작합니다.
+- **배포된 웹페이지**: https://sejongy00.github.io/scu-uiuxprogramming/
+
+### 재사용 UI 컴포넌트 구성
+
+| 컴포넌트 | 사용 목적 | 동작 방법 | 재사용 구조 (CSS / JS) | 접근성 적용 |
+| --- | --- | --- | --- | --- |
+| **주요 기능 탭** (`#features`) | 분실 제보·습득 등록·건물별 모아보기 안내를 한 구역에서 선택해 비교 | 탭 클릭 또는 키보드 화살표 키로 선택하면 해당 패널만 열리고 상태 문구(`현재 선택한 기능: ... (N / 3)`)가 갱신됨 | `[data-component="tabs"]`, `.tabs`·`.tab`·`.panel`, `initTabs(tabContainer)`(이벤트 위임, `data-target`/`aria-controls` 연결) | `role="tablist"`·`tab`·`tabpanel`, `aria-selected`, roving `tabindex`(`0`/`-1`), `ArrowLeft`/`ArrowRight`/`Home`/`End`, `#featuresTabStatus`(`aria-live="polite"`) |
+| **자주 묻는 질문 아코디언** (`#faq`) | 보관 장소·취소 복구·이메일 표시·상태 필터 등 4개 안내를 필요할 때만 펼쳐 확인 | 질문 버튼 클릭 또는 `Enter`/`Space`로 답변을 개별 열기/닫기하며 `닫힘`↔`열림` 배지와 열린 개수 문구가 함께 바뀜 | `[data-component="accordion"]`, `.accordion`·`.accordion-item`·`.accordion-trigger`·`.accordion-panel`, `initAccordion(container)`(이벤트 위임) | `<h3 class="accordion-heading">` 안 `<button>`, `aria-expanded`, `aria-controls`, `role="region"`·`aria-labelledby`, `ArrowDown`/`ArrowUp`/`Home`/`End`, `#faqStatus`(`aria-live="polite"`) |
+| **제보 상세 모달** (`#reportDetailModal`) | 제보 카드에 요약되지 않은 상세 장소·보관 장소·이메일을 확인하고 취소/되돌리기를 바로 실행 | 카드의 `내용 보기` 클릭 시 모달이 열리고, 모달 안에서 상태 전환 시 목록 카드와 즉시 동기화됨. `닫기`/`확인` 버튼·배경 클릭·`Esc`로 닫힘 | `[data-component="modal"]`, `.modal-backdrop`·`.modal-dialog`·`.summary-list`, `createModalController(modalElement, options)` + `syncReportModal()`·`renderSummaryRows()` | `role="dialog"`, `aria-modal="true"`, `aria-labelledby`/`aria-describedby`, `Tab`/`Shift+Tab` 포커스 트랩, `Esc` 닫기(모바일 메뉴 `Esc`와 충돌 방지), 닫힘 시 트리거 버튼(사라진 경우 선택 필터)으로 초점 복귀 |
+| **반응형 탐색 & 데이터 기반 제보 카드** | 화면 너비에 맞춰 구역을 이동하고, 등록된 제보 데이터를 같은 구조의 카드로 반복 표시 | 데스크톱 사이드바·모바일 접이식 메뉴로 이동하며 `hashchange`마다 현재 위치 갱신. 제보 배열(`myReports`)에서 카드 생성 및 이벤트 위임으로 열기·취소/복구 처리 | `.site-header`·`.sidebar-cta`·`.main-nav`, `.my-reports-list`·`.report-card`, `updateCurrentNav()`, `createText()`, `formatReportDate()`(`Intl.DateTimeFormat`), `createReportCard()`, `toggleReportStatus()` | `aria-current="location"`, 브라우저 탭 제목 동기화, `<time datetime>`, 버튼별 접수번호 포함 `aria-label`·`aria-haspopup="dialog"`, 취소/복구 후 초점 유지, `prefers-reduced-motion` 대응 |
+
+### 12주차 테스트 결과
+
+Chromium에서 1100px·901px·900px·700px·390px 너비와 밝은·어두운 테마로 직접 조작해 확인했습니다.
+
+| 확인 항목 | 1100px / 901px | 900px / 700px | 390px |
+| --- | --- | --- | --- |
+| 주요 기능 탭: 클릭·`ArrowRight`/`ArrowLeft`/`Home`/`End`, `aria-selected`, roving `tabindex`, 패널 전환, 상태 문구 동기화 | 통과 | 통과 | 통과 |
+| 자주 묻는 질문 아코디언(4개): 클릭·`Enter`/`Space`·`ArrowDown`/`ArrowUp`/`Home`/`End`, `aria-expanded`·`hidden`·`열림`/`닫힘`·라이브 문구 | 통과 | 통과 | 통과 |
+| 제보 상세 모달: `내용 보기` 열기, 상세 정보 표시, `Tab`/`Shift+Tab` 포커스 트랩, 모달 내 상태 전환·목록 동기화, `Esc`/버튼/배경 닫기·초점 복귀 | 통과 | 통과 | 통과 |
+| 반응형 탐색: 901px 이상 250px 고정 사이드바·`.sidebar-cta`·본문 비겹침, 900px 이하 접이식 메뉴 열기/닫기·`Esc` 닫기·링크 선택 후 닫힘 | 통과(사이드바) | 통과(접이식 메뉴) | 통과(접이식 메뉴) |
+| 데이터 기반 제보 카드 & 필터: 1100px 2열 / 700px·390px 1열, 한국어 `<time datetime>`, 취소↔되돌리기(타 카드 무영향), 필터·빈 상태 `전체 보기` | 통과 | 통과 | 통과 |
+| 기존 단계별 제보 흐름(검증·조건부 입력·제출 중·실패 재시도·완료) 및 밝은·어두운 테마 전환, 가로 넘침·Console 오류 없음 | 통과 | 통과 | 통과 |
 
 ## 11주차 웹 접근성 개선
 

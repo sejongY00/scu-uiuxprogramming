@@ -4,6 +4,7 @@
 // 9주차: 이메일만 남기던 빠른 제보를 지우고, 단계별 제보 하나로 합쳤습니다.
 // 10주차: 주소(#)에 맞춘 현재 메뉴 표시, 모바일 메뉴 버튼, 내 제보 목록 상태 필터를 추가합니다.
 // 11주차: 현재 메뉴 제목 반영, 모바일 메뉴 Esc 닫기, 결과 상태 알림, 취소 후 초점 복귀, 빈 결과 전체 보기를 추가합니다.
+// 12주차: 재사용 UI 컴포넌트(탭·아코디언·모달), 반응형 탐색, 데이터 기반 제보 카드 구조를 정리합니다.
 console.log("JavaScript가 연결되었습니다.");
 
 // 1. 변하지 않는 값은 const로 저장합니다.
@@ -17,6 +18,13 @@ const reportTypes = {
   found: { label: "습득" }
 };
 
+// 접수 날짜를 한국어 형식으로 바꿉니다.
+const reportDateFormatter = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric",
+  month: "long",
+  day: "numeric"
+});
+
 // 2. 제보 전후로 바뀌는 상태는 let으로 저장합니다.
 let reportCount = 0; // Number: 이번 방문에서 접수한 제보 수
 
@@ -26,10 +34,53 @@ const navLinks = document.querySelectorAll(".main-nav a");
 const menuToggle = document.querySelector("#menu-toggle");
 const mainNav = document.querySelector("#main-nav");
 
-// ---------- 10주차: 주소와 현재 메뉴 연결 ----------
+// ---------- 공통 DOM·날짜 도우미 ----------
+
+// 태그·클래스·텍스트를 한 번에 만드는 재사용 도우미입니다.
+function createText(tag, className, text) {
+  const element = document.createElement(tag);
+
+  if (className) {
+    element.className = className;
+  }
+  element.textContent = text;
+  return element;
+}
+
+function formatReportDate(isoString) {
+  const parsed = new Date(isoString);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return isoString || "";
+  }
+  return reportDateFormatter.format(parsed);
+}
+
+// 요약 목록(dl)을 행 배열로 채웁니다. 확인·완료 화면과 상세 모달에서 함께 씁니다.
+function renderSummaryRows(listElement, rows, withEditButtons) {
+  listElement.textContent = "";
+  rows.forEach((row) => {
+    const wrapper = document.createElement("div");
+    const term = createText("dt", "", row.label);
+    const detail = createText("dd", "", row.value);
+
+    wrapper.append(term, detail);
+
+    if (withEditButtons === true && row.step !== undefined) {
+      const editButton = createText("button", "button text-button edit-button", "수정");
+
+      editButton.type = "button";
+      editButton.dataset.step = String(row.step);
+      editButton.setAttribute("aria-label", `${row.label} 수정`);
+      detail.append(editButton);
+    }
+    listElement.append(wrapper);
+  });
+}
+
+// ---------- 반응형 탐색 컴포넌트 ----------
 
 // 주소에 #가 없거나 메뉴에 없는 위치(#top 등)면 첫 메뉴를, 있으면 같은 href를 가진 메뉴 하나만 현재 위치로 표시합니다.
-// 다른 메뉴에서는 강조와 aria-current를 지워 두 개가 동시에 표시되지 않게 합니다.
 function updateCurrentNav() {
   const currentHash = window.location.hash;
   const hasMatchingNav = Array.from(navLinks).some(
@@ -44,24 +95,26 @@ function updateCurrentNav() {
     link.classList.toggle("is-current", current);
 
     if (current) {
-      link.setAttribute("aria-current", "page");
+      link.setAttribute("aria-current", "location");
     } else {
       link.removeAttribute("aria-current");
     }
   });
 
-  const currentLink = document.querySelector('.main-nav a[aria-current="page"]');
+  const currentLink = document.querySelector('.main-nav a[aria-current="location"]');
   const pageName = currentLink ? currentLink.textContent.trim() : "홈";
-  document.title = pageName + " | 캠퍼스 분실물";
+  document.title = `${pageName} | 캠퍼스 분실물`;
 }
 
-// hashchange는 메뉴 클릭뿐 아니라 뒤로·앞으로 가기로 주소가 바뀔 때도 발생합니다.
+function closeMobileNav() {
+  mainNav.classList.remove("is-open");
+  menuToggle.textContent = "메뉴 열기";
+  menuToggle.setAttribute("aria-expanded", "false");
+}
+
 window.addEventListener("hashchange", updateCurrentNav);
 updateCurrentNav();
 
-// ---------- 10주차: 모바일 메뉴 열고 닫기 ----------
-
-// 메뉴의 실제 표시(is-open), 버튼 문구, aria-expanded를 같은 값(isOpen)으로 바꿉니다.
 menuToggle.addEventListener("click", () => {
   const isOpen = mainNav.classList.toggle("is-open");
 
@@ -69,28 +122,13 @@ menuToggle.addEventListener("click", () => {
   menuToggle.setAttribute("aria-expanded", String(isOpen));
 });
 
-// 11주차: 열린 모바일 메뉴에서 Esc를 누르면 메뉴를 닫고 메뉴 버튼으로 초점을 되돌립니다.
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !mainNav.classList.contains("is-open")) return;
-
-  mainNav.classList.remove("is-open");
-  menuToggle.textContent = "메뉴 열기";
-  menuToggle.setAttribute("aria-expanded", "false");
-  menuToggle.focus();
-});
-
 // 목적지를 고르면 이동한 뒤 펼쳐 둔 메뉴를 닫습니다.
 navLinks.forEach((link) => {
-  link.addEventListener("click", () => {
-    mainNav.classList.remove("is-open");
-    menuToggle.textContent = "메뉴 열기";
-    menuToggle.setAttribute("aria-expanded", "false");
-  });
+  link.addEventListener("click", closeMobileNav);
 });
 
-// ---------- click: 화면 테마 바꾸기 ----------
+// ---------- 화면 테마 전환 ----------
 
-// 4. 버튼을 누를 때마다 dark 클래스를 켜고 끄고, 버튼 문구도 같은 상태에 맞춥니다.
 function handleThemeClick() {
   const isDark = document.body.classList.toggle("dark");
 
@@ -99,6 +137,8 @@ function handleThemeClick() {
     : "어두운 테마로 바꾸기";
   themeButton.setAttribute("aria-pressed", String(isDark));
 }
+
+themeButton.addEventListener("click", handleThemeClick);
 
 // 이메일에 문제가 있으면 안내 문구를, 없으면 빈 문자열을 반환합니다.
 function checkEmail(email) {
@@ -114,83 +154,267 @@ function checkEmail(email) {
   return "";
 }
 
-// 8. 접수 완료 문구를 반환합니다. 학교 메일(.ac.kr)이면 문구가 달라집니다.
+// 접수 완료 문구를 반환합니다. 학교 메일(.ac.kr)이면 문구가 달라집니다.
 function makeReportMessage(typeLabel, email, count) {
   if (email.toLowerCase().endsWith(".ac.kr") === true) {
-    return typeLabel + " " + count + "번째 제보가 접수되었습니다. 학교 메일로 연락드릴게요.";
+    return `${typeLabel} ${count}번째 제보가 접수되었습니다. 학교 메일로 연락드릴게요.`;
   }
-  return typeLabel + " " + count + "번째 제보가 접수되었습니다. 입력하신 메일로 연락드릴게요.";
+  return `${typeLabel} ${count}번째 제보가 접수되었습니다. 입력하신 메일로 연락드릴게요.`;
 }
 
-// ---------- 탭: 주요 기능 전환 ----------
+// ---------- 컴포넌트 A: 재사용 탭 컴포넌트 ----------
 
-const tabs = document.querySelectorAll(".tab");
-const panels = document.querySelectorAll(".panel");
+function initTabs(tabContainer) {
+  const tabList = tabContainer.querySelector('[role="tablist"]');
+  if (!tabList) return;
 
-// 12. 모든 탭과 패널의 선택 상태를 해제합니다.
-function resetTabsAndPanels() {
-  tabs.forEach(function (tab) {
-    tab.classList.remove("is-active");
-    tab.setAttribute("aria-selected", "false");
-  });
+  const tabs = Array.from(tabList.querySelectorAll('[role="tab"]'));
+  const panels = Array.from(tabContainer.querySelectorAll('[role="tabpanel"]'));
+  const statusEl = tabContainer.querySelector(".component-status");
 
-  panels.forEach(function (panel) {
-    panel.classList.remove("is-active");
-    panel.hidden = true;
-  });
-}
+  function selectTab(targetTab, shouldFocus) {
+    const activeIndex = tabs.indexOf(targetTab);
+    if (activeIndex === -1) return;
 
-// 13. 누른 탭과 data-target으로 연결된 패널 하나만 활성화합니다.
-function activateTab(clickedTab) {
-  const targetPanel = document.querySelector(clickedTab.dataset.target);
+    tabs.forEach((tab) => {
+      const isSelected = tab === targetTab;
+      tab.classList.toggle("is-active", isSelected);
+      tab.setAttribute("aria-selected", String(isSelected));
+      tab.setAttribute("tabindex", isSelected ? "0" : "-1");
+    });
 
-  clickedTab.classList.add("is-active");
-  clickedTab.setAttribute("aria-selected", "true");
+    const targetSelector = targetTab.dataset.target;
+    const targetPanel = targetSelector
+      ? tabContainer.querySelector(targetSelector)
+      : tabContainer.querySelector(`#${targetTab.getAttribute("aria-controls")}`);
 
-  targetPanel.classList.add("is-active");
-  targetPanel.hidden = false;
-}
+    panels.forEach((panel) => {
+      const isActive = panel === targetPanel;
+      panel.classList.toggle("is-active", isActive);
+      panel.hidden = !isActive;
+    });
 
-function handleTabClick(event) {
-  resetTabsAndPanels();
-  activateTab(event.currentTarget);
-}
+    if (statusEl) {
+      const label = targetTab.textContent.trim();
+      statusEl.textContent = `현재 선택한 기능: ${label} (${activeIndex + 1} / ${tabs.length})`;
+    }
 
-// 11주차: 주요 기능 탭에서 화살표·Home·End 키로도 탭을 오갈 수 있게 합니다.
-function handleTabKeydown(event) {
-  const tabList = Array.from(tabs);
-  const currentIndex = tabList.indexOf(event.currentTarget);
-  let nextIndex = -1;
-
-  if (event.key === "ArrowRight") {
-    nextIndex = (currentIndex + 1) % tabList.length;
-  } else if (event.key === "ArrowLeft") {
-    nextIndex = (currentIndex - 1 + tabList.length) % tabList.length;
-  } else if (event.key === "Home") {
-    nextIndex = 0;
-  } else if (event.key === "End") {
-    nextIndex = tabList.length - 1;
+    if (shouldFocus) {
+      targetTab.focus();
+    }
   }
 
-  if (nextIndex === -1) return;
+  tabList.addEventListener("click", (event) => {
+    const clickedTab = event.target.closest('[role="tab"]');
+    if (!clickedTab || !tabList.contains(clickedTab)) return;
+    selectTab(clickedTab, false);
+  });
 
-  event.preventDefault();
-  resetTabsAndPanels();
-  activateTab(tabList[nextIndex]);
-  tabList[nextIndex].focus();
+  tabList.addEventListener("keydown", (event) => {
+    const currentTab = event.target.closest('[role="tab"]');
+    if (!currentTab || !tabList.contains(currentTab)) return;
+
+    const currentIndex = tabs.indexOf(currentTab);
+    let nextIndex = -1;
+
+    if (event.key === "ArrowRight") {
+      nextIndex = (currentIndex + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+
+    if (nextIndex === -1) return;
+
+    event.preventDefault();
+    selectTab(tabs[nextIndex], true);
+  });
 }
 
-// 14. 이벤트와 함수를 연결합니다.
-themeButton.addEventListener("click", handleThemeClick);
+document.querySelectorAll('[data-component="tabs"]').forEach(initTabs);
 
-tabs.forEach(function (tab) {
-  tab.addEventListener("click", handleTabClick);
-  tab.addEventListener("keydown", handleTabKeydown);
-});
+// ---------- 컴포넌트 B: 재사용 아코디언 컴포넌트 ----------
 
-// ---------- 7주차: 단계별 제보 흐름 ----------
+function initAccordion(container) {
+  const triggers = Array.from(container.querySelectorAll(".accordion-trigger"));
+  const statusEl = container.closest("section")?.querySelector(".component-status");
 
-// 15. 흐름에서 쓰는 고정 값입니다.
+  function updateStatus(changedQuestion, isOpen) {
+    if (!statusEl) return;
+
+    const openCount = triggers.filter(
+      (trigger) => trigger.getAttribute("aria-expanded") === "true"
+    ).length;
+
+    if (changedQuestion) {
+      const actionText = isOpen ? "열었습니다" : "닫았습니다";
+      statusEl.textContent = `‘${changedQuestion}’ 답변을 ${actionText}. (총 ${triggers.length}개 중 ${openCount}개 열림)`;
+      return;
+    }
+
+    statusEl.textContent = openCount > 0
+      ? `총 ${triggers.length}개 질문 중 ${openCount}개가 열려 있습니다.`
+      : `현재 열린 질문이 없습니다. (총 ${triggers.length}개 중 0개 열림)`;
+  }
+
+  function toggleItem(trigger) {
+    const item = trigger.closest(".accordion-item");
+    const panelId = trigger.getAttribute("aria-controls");
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!item || !panel) return;
+
+    const nextOpen = trigger.getAttribute("aria-expanded") !== "true";
+    trigger.setAttribute("aria-expanded", String(nextOpen));
+    panel.hidden = !nextOpen;
+    item.classList.toggle("is-open", nextOpen);
+
+    const stateBadge = trigger.querySelector(".accordion-state");
+    if (stateBadge) {
+      stateBadge.textContent = nextOpen ? "열림" : "닫힘";
+    }
+
+    const questionText = trigger.querySelector(".accordion-question")?.textContent.trim()
+      || trigger.textContent.trim();
+    updateStatus(questionText, nextOpen);
+  }
+
+  container.addEventListener("click", (event) => {
+    const trigger = event.target.closest(".accordion-trigger");
+    if (!trigger || !container.contains(trigger)) return;
+    toggleItem(trigger);
+  });
+
+  container.addEventListener("keydown", (event) => {
+    const trigger = event.target.closest(".accordion-trigger");
+    if (!trigger || !container.contains(trigger)) return;
+
+    const currentIndex = triggers.indexOf(trigger);
+    let nextIndex = -1;
+
+    if (event.key === "ArrowDown") {
+      nextIndex = (currentIndex + 1) % triggers.length;
+    } else if (event.key === "ArrowUp") {
+      nextIndex = (currentIndex - 1 + triggers.length) % triggers.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = triggers.length - 1;
+    }
+
+    if (nextIndex === -1) return;
+
+    event.preventDefault();
+    triggers[nextIndex].focus();
+  });
+
+  updateStatus("", false);
+}
+
+document.querySelectorAll('[data-component="accordion"]').forEach(initAccordion);
+
+// ---------- 컴포넌트 C: 재사용 모달 다이얼로그 컨트롤러 ----------
+
+function createModalController(modalElement, options = {}) {
+  const dialog = modalElement.querySelector('[role="dialog"]');
+  const focusableSelector = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(", ");
+
+  let lastFocusedElement = null;
+
+  function isOpen() {
+    return modalElement.hidden === false;
+  }
+
+  function getFocusableElements() {
+    return Array.from(dialog.querySelectorAll(focusableSelector)).filter(
+      (element) => element.offsetParent !== null || element === document.activeElement
+    );
+  }
+
+  function open(triggerElement) {
+    lastFocusedElement = triggerElement || document.activeElement;
+    modalElement.hidden = false;
+    modalElement.classList.add("is-open");
+    document.body.classList.add("is-modal-open");
+
+    const closeButton = dialog.querySelector(".modal-close");
+    const firstFocusable = closeButton || getFocusableElements()[0] || dialog.querySelector("h2");
+    if (firstFocusable) {
+      firstFocusable.focus();
+    }
+  }
+
+  function close() {
+    if (!isOpen()) return;
+
+    modalElement.hidden = true;
+    modalElement.classList.remove("is-open");
+    document.body.classList.remove("is-modal-open");
+
+    const fallbackTarget = typeof options.resolveFallbackFocus === "function"
+      ? options.resolveFallbackFocus()
+      : null;
+
+    if (lastFocusedElement && lastFocusedElement.isConnected) {
+      lastFocusedElement.focus();
+    } else if (fallbackTarget) {
+      fallbackTarget.focus();
+    }
+
+    lastFocusedElement = null;
+  }
+
+  modalElement.addEventListener("click", (event) => {
+    if (event.target === modalElement || event.target.closest("[data-modal-close]")) {
+      close();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (!isOpen()) return;
+
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    const focusable = getFocusableElements();
+    if (focusable.length === 0) {
+      event.preventDefault();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey) {
+      if (document.activeElement === first || !dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  return { open, close, isOpen };
+}
+
+// ---------- 단계별 제보 흐름 ----------
+
 const flowStepNames = ["물건 정보", "장소·연락", "제보 확인"];
 const flowDateLabels = {
   lost: "잃어버린 날짜",
@@ -198,9 +422,8 @@ const flowDateLabels = {
 };
 const flowTotalSteps = flowStepNames.length;
 
-// 16. 흐름 안에서 바뀌는 상태입니다. 0은 아직 시작하지 않은 상태, 4는 완료 상태입니다.
 let flowStep = 0;
-let isFlowSubmitting = false; // 제출 중에는 true로 바뀌어 중복 제출을 막습니다.
+let isFlowSubmitting = false;
 
 const flowStart = document.querySelector("#flowStart");
 const flowPanel = document.querySelector("#flowPanel");
@@ -230,29 +453,27 @@ function padNumber(number) {
   return String(number).padStart(2, "0");
 }
 
-// 오늘 날짜를 yyyy-mm-dd로 만듭니다. 오늘 이후 날짜는 고를 수 없게 막습니다.
 function getToday() {
   const now = new Date();
-  return now.getFullYear() + "-" + padNumber(now.getMonth() + 1) + "-" + padNumber(now.getDate());
+  return `${now.getFullYear()}-${padNumber(now.getMonth() + 1)}-${padNumber(now.getDate())}`;
 }
 
-// 17. 지금 입력·선택된 값을 한 곳에 모읍니다.
 function getFlowValues() {
   const checkedType = flowForm.querySelector('input[name="flowType"]:checked');
+  const type = checkedType === null ? "" : checkedType.value;
 
   return {
-    type: checkedType === null ? "" : checkedType.value,
+    type,
     category: flowCategory.value,
     item: flowItem.value.trim(),
     building: flowBuilding.value,
     place: flowPlace.value.trim(),
     date: flowDate.value,
-    keep: flowKeep.value,
+    keep: type === "found" ? flowKeep.value : "",
     email: flowEmail.value.trim()
   };
 }
 
-// 18. 단계마다 빠진 값이나 잘못된 값을 찾아 {field, message} 목록으로 돌려줍니다.
 function checkFlowStep(step) {
   const values = getFlowValues();
   const problems = [];
@@ -290,39 +511,36 @@ function checkFlowStep(step) {
   return problems;
 }
 
-// 19. 오류 문구와 빨간 표시를 지웁니다. 범위(root) 안의 것만 지웁니다.
 function clearFlowErrors(root) {
-  root.querySelectorAll(".field-error, .step-error").forEach(function (message) {
+  root.querySelectorAll(".field-error, .step-error").forEach((message) => {
     message.textContent = "";
   });
-  root.querySelectorAll(".is-error").forEach(function (field) {
+  root.querySelectorAll(".is-error").forEach((field) => {
     field.classList.remove("is-error");
     field.removeAttribute("aria-invalid");
   });
 }
 
-// 20. 문제가 있는 항목마다 이유와 고치는 방법을 보여 주고, 첫 항목으로 포커스를 옮깁니다.
 function showFlowProblems(section, problems) {
-  problems.forEach(function (problem) {
+  problems.forEach((problem) => {
     const wrapper = problem.field.closest(".flow-field");
 
     wrapper.querySelector(".field-error").textContent = problem.message;
     problem.field.classList.add("is-error");
-    problem.field.dataset.wasInvalid = "true"; // 한 번이라도 틀린 적 있으면, 고치는 동안 바로바로 다시 검사합니다.
+    problem.field.dataset.wasInvalid = "true";
     if (problem.field.tagName !== "FIELDSET") {
       problem.field.setAttribute("aria-invalid", "true");
     }
   });
 
   section.querySelector(".step-error").textContent =
-    "확인이 필요한 항목이 " + problems.length + "개 있어요. 아래 오류 안내를 보고 고친 뒤 다시 눌러 주세요.";
+    `확인이 필요한 항목이 ${problems.length}개 있어요. 아래 오류 안내를 보고 고친 뒤 다시 눌러 주세요.`;
 
   const firstField = problems[0].field;
   const focusTarget = firstField.tagName === "FIELDSET" ? firstField.querySelector("input") : firstField;
   focusTarget.focus();
 }
 
-// 21. 확인·완료 화면의 목록을 입력값으로 채웁니다. 확인 화면에는 항목별 수정 버튼을 붙입니다.
 function fillSummary(listElement, withEditButtons) {
   const values = getFlowValues();
   const rows = [
@@ -339,38 +557,16 @@ function fillSummary(listElement, withEditButtons) {
   }
   rows.push({ label: "이메일", value: values.email, step: 2 });
 
-  listElement.textContent = "";
-  rows.forEach(function (row) {
-    const wrapper = document.createElement("div");
-    const term = document.createElement("dt");
-    const detail = document.createElement("dd");
-
-    term.textContent = row.label;
-    detail.textContent = row.value;
-    wrapper.append(term, detail);
-
-    if (withEditButtons === true) {
-      const editButton = document.createElement("button");
-
-      editButton.type = "button";
-      editButton.className = "text-button edit-button";
-      editButton.dataset.step = row.step;
-      editButton.textContent = "수정";
-      editButton.setAttribute("aria-label", row.label + " 수정");
-      detail.append(editButton);
-    }
-    listElement.append(wrapper);
-  });
+  renderSummaryRows(listElement, rows, withEditButtons);
 }
 
-// 22. 단계를 바꿉니다. 해당 단계만 보이고, 진행 표시와 안내 문구가 함께 바뀝니다.
 function showFlowStep(step) {
   flowStep = step;
-  flowSections.forEach(function (section) {
+  flowSections.forEach((section) => {
     section.hidden = Number(section.dataset.step) !== step;
   });
 
-  flowStepItems.forEach(function (item, index) {
+  flowStepItems.forEach((item, index) => {
     item.classList.toggle("is-current", index + 1 === step);
     item.classList.toggle("is-done", index + 1 < step);
     if (index + 1 === step) {
@@ -382,7 +578,7 @@ function showFlowStep(step) {
 
   flowPanel.classList.toggle("is-done", step === 4);
   flowProgress.textContent = step <= flowTotalSteps
-    ? step + " / " + flowTotalSteps + " · " + flowStepNames[step - 1]
+    ? `${step} / ${flowTotalSteps} · ${flowStepNames[step - 1]}`
     : "제보 완료";
 
   if (step === 2) {
@@ -397,17 +593,15 @@ function showFlowStep(step) {
   const heading = flowSections[step - 1].querySelector("h3");
 
   heading.focus({ preventScroll: true });
-  // 움직임 줄이기 설정을 켠 사용자에게는 부드러운 스크롤 대신 바로 이동합니다.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   flowPanel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
-// 23. 제보 종류에 따라 날짜 문구와 보관 장소 입력 칸을 바꿉니다. 숨겨진 선택 칸은 disabled로 막습니다.
 function updateFlowTypeView() {
   const type = getFlowValues().type;
   const showKeep = type === "found";
 
-  flowDateLabel.innerHTML = (type === "" ? "날짜" : flowDateLabels[type]) + ' <span class="required">(필수)</span>';
+  flowDateLabel.innerHTML = `${type === "" ? "날짜" : flowDateLabels[type]} <span class="required">(필수)</span>`;
   flowKeepField.hidden = !showKeep;
   flowKeep.disabled = !showKeep;
   flowFoundRadio.setAttribute("aria-expanded", String(showKeep));
@@ -417,7 +611,6 @@ function updateFlowTypeView() {
   }
 }
 
-// 24. 시작 버튼: 흐름 화면을 열고 첫 단계로 이동합니다.
 function handleFlowStart() {
   flowPanel.hidden = false;
   flowStart.hidden = true;
@@ -425,7 +618,6 @@ function handleFlowStart() {
   showFlowStep(1);
 }
 
-// 25. 다음 버튼: 현재 단계의 필수값을 검사해 통과해야만 다음 단계로 넘어갑니다.
 function handleFlowNext(event) {
   const step = Number(event.currentTarget.dataset.step);
   const section = flowSections[step - 1];
@@ -439,7 +631,6 @@ function handleFlowNext(event) {
   showFlowStep(step + 1);
 }
 
-// 26. 이전 버튼: 입력값은 그대로 두고 앞 단계만 보여 줍니다.
 function handleFlowBack(event) {
   const step = Number(event.currentTarget.dataset.step);
 
@@ -447,7 +638,6 @@ function handleFlowBack(event) {
   showFlowStep(step - 1);
 }
 
-// 27. 확인 화면의 수정 버튼: 해당 항목이 있는 단계로 돌아갑니다.
 function handleSummaryEdit(event) {
   const editButton = event.target.closest(".edit-button");
 
@@ -456,12 +646,11 @@ function handleSummaryEdit(event) {
   }
 }
 
-// 28. 완료 버튼(submit): 다시 한 번 검사한 뒤 제출 중 상태를 보여 주고, 접수 결과에 따라 완료 화면이나 실패 안내를 보여 줍니다.
 function handleFlowSubmit(event) {
   event.preventDefault();
 
   if (isFlowSubmitting === true) {
-    return; // 이미 접수 중이면 같은 내용이 두 번 접수되지 않게 막습니다.
+    return;
   }
 
   for (let step = 1; step <= 2; step = step + 1) {
@@ -486,7 +675,6 @@ function handleFlowSubmit(event) {
   window.setTimeout(finishFlowSubmit, 900);
 }
 
-// 29. 제출 결과를 가짜로 흉내 냅니다(서버가 없어 5번 중 1번은 접수 실패로 처리합니다). 실패하면 입력값을 그대로 두고 다시 제출할 수 있습니다.
 function finishFlowSubmit() {
   isFlowSubmitting = false;
   flowForm.setAttribute("aria-busy", "false");
@@ -509,11 +697,10 @@ function finishFlowSubmit() {
   const values = getFlowValues();
 
   reportCount = reportCount + 1;
-  const reportId = "LF-" + String(reportCount).padStart(3, "0");
+  const reportId = `LF-${String(reportCount).padStart(3, "0")}`;
 
   flowDoneMessage.textContent =
-    "접수번호 " + reportId + " · " +
-    makeReportMessage(reportTypes[values.type].label, values.email, reportCount);
+    `접수번호 ${reportId} · ${makeReportMessage(reportTypes[values.type].label, values.email, reportCount)}`;
   fillSummary(flowDoneSummary, false);
 
   myReports.unshift({
@@ -528,21 +715,21 @@ function finishFlowSubmit() {
     date: values.date,
     keep: values.keep,
     email: values.email,
-    status: "active"
+    status: "active",
+    createdAt: new Date().toISOString()
   });
   renderMyReportsList();
 
   showFlowStep(4);
 }
 
-// 29. 다시 시작: 입력·선택·오류·진행 상태를 모두 처음으로 되돌립니다.
 function handleFlowRestart() {
   flowForm.reset();
   clearFlowErrors(flowForm);
-  flowForm.querySelectorAll("[data-was-invalid]").forEach(function (field) {
+  flowForm.querySelectorAll("[data-was-invalid]").forEach((field) => {
     delete field.dataset.wasInvalid;
   });
-  flowItemCount.textContent = "0 / " + itemInfoLimit;
+  flowItemCount.textContent = `0 / ${itemInfoLimit}`;
   flowItemCount.classList.remove("is-near-limit");
   flowItem.closest(".flow-field").classList.remove("is-valid");
   flowSummary.textContent = "";
@@ -559,8 +746,6 @@ function handleFlowRestart() {
   showFlowStep(1);
 }
 
-// 30. 한 번이라도 틀렸던 항목은 값을 바꿀 때마다 같은 조건으로 다시 검사해, 고쳐졌으면 풀고 아직 아니면 새 안내를 보여 줍니다.
-// 아직 한 번도 틀린 적 없는 항목은 입력 중에 빨간 오류를 띄우지 않습니다.
 function revalidateFlowField(fieldElement, step) {
   const wrapper = fieldElement.closest(".flow-field");
   const touchedBefore = wrapper.querySelector("[data-was-invalid]") !== null;
@@ -570,9 +755,7 @@ function revalidateFlowField(fieldElement, step) {
   }
 
   const problems = checkFlowStep(step);
-  const problem = problems.find(function (item) {
-    return item.field === fieldElement;
-  });
+  const problem = problems.find((item) => item.field === fieldElement);
 
   clearFlowErrors(wrapper);
   if (problem !== undefined) {
@@ -600,18 +783,17 @@ function handleFlowFieldChange(event) {
   }
 }
 
-// 물건 특징은 글자 수와 함께, 필수 조건 충족과 한도 근접 여부를 색·문구로 함께 보여 줍니다.
 function handleFlowItemInput() {
   const currentLength = flowItem.value.length;
   const meetsCondition = flowItem.value.trim().length > 0;
   const nearLimit = currentLength >= itemInfoWarningLength;
-  let countText = currentLength + " / " + itemInfoLimit;
+  let countText = `${currentLength} / ${itemInfoLimit}`;
 
   if (meetsCondition) {
-    countText = countText + " · 입력 조건을 충족했습니다.";
+    countText = `${countText} · 입력 조건을 충족했습니다.`;
   }
   if (nearLimit) {
-    countText = countText + " · 글자 수 한도에 가까워요";
+    countText = `${countText} · 글자 수 한도에 가까워요`;
   }
 
   flowItemCount.textContent = countText;
@@ -619,7 +801,6 @@ function handleFlowItemInput() {
   flowItem.closest(".flow-field").classList.toggle("is-valid", meetsCondition);
 }
 
-// 31. 입력창에서 Enter를 누르면 현재 단계의 진행 버튼을 누른 것과 같게 처리합니다.
 function handleFlowKeydown(event) {
   if (event.key === "Enter" && event.target.tagName === "INPUT" && event.target.type !== "radio") {
     event.preventDefault();
@@ -627,7 +808,6 @@ function handleFlowKeydown(event) {
   }
 }
 
-// 32. 이벤트와 함수를 연결합니다.
 flowStart.addEventListener("click", handleFlowStart);
 flowItem.addEventListener("input", handleFlowItemInput);
 flowForm.addEventListener("input", handleFlowFieldChange);
@@ -635,107 +815,145 @@ flowForm.addEventListener("change", handleFlowFieldChange);
 flowForm.addEventListener("keydown", handleFlowKeydown);
 flowForm.addEventListener("submit", handleFlowSubmit);
 flowSummary.addEventListener("click", handleSummaryEdit);
-document.querySelectorAll(".flow-next").forEach(function (button) {
+document.querySelectorAll(".flow-next").forEach((button) => {
   button.addEventListener("click", handleFlowNext);
 });
-document.querySelectorAll(".flow-back").forEach(function (button) {
+document.querySelectorAll(".flow-back").forEach((button) => {
   button.addEventListener("click", handleFlowBack);
 });
 document.querySelector("#flowRestart").addEventListener("click", handleFlowRestart);
 document.querySelector("#flowRestartTop").addEventListener("click", handleFlowRestart);
 
-// ---------- 중간고사: 내 제보 목록 ----------
+// ---------- 내 제보 목록(데이터 기반 카드 + 상세 모달) ----------
 
-// 33. 완료된 제보를 쌓아 두는 목록입니다. 단계별 제보를 완료할 때마다 맨 앞에 추가됩니다.
 let myReports = [];
+let currentFilter = "all";
+let activeModalReportId = "";
 
 const myReportsEmpty = document.querySelector("#myReportsEmpty");
 const myReportsList = document.querySelector("#myReportsList");
 const myReportsStatus = document.querySelector("#myReportsStatus");
 const filterButtons = document.querySelectorAll(".filter-button");
 
-// 10주차: all은 전체, active는 취소하지 않은 제보, cancelled는 취소한 제보입니다.
-let currentFilter = "all";
+const reportDetailModalEl = document.querySelector("#reportDetailModal");
+const reportModalStatus = document.querySelector("#reportModalStatus");
+const reportModalTitle = document.querySelector("#reportModalTitle");
+const reportModalDesc = document.querySelector("#reportModalDesc");
+const reportModalSummary = document.querySelector("#reportModalSummary");
+const reportModalToggleStatus = document.querySelector("#reportModalToggleStatus");
 
-// 34. 제보 하나를 카드(li)로 만듭니다. 상태에 따라 취소 버튼 대신 안내 문구를 넣습니다.
-function createReportCard(report) {
-  const item = document.createElement("li");
+const reportModal = createModalController(reportDetailModalEl, {
+  resolveFallbackFocus: () => {
+    const openButton = activeModalReportId
+      ? myReportsList.querySelector(`button[data-action="open"][data-id="${activeModalReportId}"]`)
+      : null;
+    const selectedFilter = document.querySelector('.filter-button[aria-pressed="true"]');
+    return openButton || selectedFilter;
+  }
+});
 
-  item.className = "report-card";
-  item.classList.toggle("is-cancelled", report.status === "cancelled");
-  item.dataset.reportId = report.id;
+// 열린 모바일 메뉴에서 Esc를 누르면 메뉴를 닫습니다. 모달이 열려 있으면 모달이 먼저 처리합니다.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (reportModal.isOpen()) return;
+  if (!mainNav.classList.contains("is-open")) return;
 
-  const summary = document.createElement("div");
-  const badge = document.createElement("span");
-  const idText = document.createElement("strong");
-  const title = document.createElement("p");
-  const meta = document.createElement("p");
+  closeMobileNav();
+  menuToggle.focus();
+});
 
-  badge.className = "report-status";
-  badge.textContent = report.status === "cancelled" ? "취소됨" : "접수됨";
-  idText.textContent = report.id;
-  title.className = "report-title";
-  title.textContent = report.typeLabel + " · " + report.category + " · " + report.item;
-  meta.className = "report-meta";
-  meta.textContent = report.building + " · " + report.dateLabel + " " + report.date;
-  summary.append(badge, idText, title, meta);
+// 모달 안의 상태 배지와 전환 버튼 문구를 제보 데이터에 맞춥니다.
+function syncReportModal(report) {
+  const isCancelled = report.status === "cancelled";
 
-  const detail = document.createElement("dl");
+  reportModalStatus.textContent = isCancelled ? "취소됨" : "접수됨";
+  reportModalStatus.classList.toggle("is-cancelled", isCancelled);
+  reportModalTitle.textContent = `${report.id} 제보 상세`;
+  reportModalDesc.textContent = `${report.typeLabel} · ${report.category} · ${report.item}`;
+  reportModalToggleStatus.textContent = isCancelled ? "취소 되돌리기" : "찾았어요 (제보 취소)";
+
   const detailRows = [
-    { label: "상세 장소", value: report.place === "" ? "입력하지 않음" : report.place }
+    { label: "접수번호", value: report.id },
+    { label: "접수 일시", value: formatReportDate(report.createdAt) },
+    { label: "건물", value: report.building },
+    { label: "상세 장소", value: report.place === "" ? "입력하지 않음" : report.place },
+    { label: report.dateLabel, value: report.date }
   ];
 
-  detail.id = "report-detail-" + report.id;
-  detail.className = "summary-list report-detail";
-  detail.hidden = true;
   if (report.type === "found") {
     detailRows.push({ label: "맡겨 둔 곳", value: report.keep });
   }
   detailRows.push({ label: "이메일", value: report.email });
-  detailRows.forEach(function (row) {
-    const wrapper = document.createElement("div");
-    const term = document.createElement("dt");
-    const description = document.createElement("dd");
 
-    term.textContent = row.label;
-    description.textContent = row.value;
-    wrapper.append(term, description);
-    detail.append(wrapper);
-  });
+  renderSummaryRows(reportModalSummary, detailRows, false);
+}
+
+function openReportDetailModal(report, triggerButton) {
+  activeModalReportId = report.id;
+  syncReportModal(report);
+  reportModal.open(triggerButton);
+}
+
+// 제보 하나를 재사용 카드(li)로 만듭니다.
+function createReportCard(report) {
+  const isCancelled = report.status === "cancelled";
+  const item = document.createElement("li");
+
+  item.className = "report-card";
+  item.classList.toggle("is-cancelled", isCancelled);
+  item.dataset.reportId = report.id;
+
+  const top = document.createElement("div");
+  top.className = "report-card-top";
+
+  const badge = createText("span", "report-status", isCancelled ? "취소됨" : "접수됨");
+  const idText = createText("strong", "report-id", report.id);
+  const dateEl = createText("time", "report-date", formatReportDate(report.createdAt));
+  dateEl.setAttribute("datetime", report.createdAt);
+  top.append(badge, idText, dateEl);
+
+  const icon = createText("span", "report-card-icon", "↗");
+  icon.setAttribute("aria-hidden", "true");
+
+  const title = createText(
+    "h3",
+    "report-title",
+    `${report.typeLabel} · ${report.category} · ${report.item}`
+  );
+  const meta = createText(
+    "p",
+    "report-meta",
+    `${report.building} · ${report.dateLabel} ${report.date}`
+  );
 
   const actions = document.createElement("div");
-  const toggleButton = document.createElement("button");
-
   actions.className = "report-actions";
+
+  const openButton = createText("button", "button secondary-button report-open", "내용 보기");
+  openButton.type = "button";
+  openButton.dataset.action = "open";
+  openButton.dataset.id = report.id;
+  openButton.setAttribute("aria-label", `${report.id} 제보 내용 보기`);
+  openButton.setAttribute("aria-haspopup", "dialog");
+
+  const toggleButton = createText(
+    "button",
+    "button text-button report-toggle-cancel",
+    isCancelled ? "취소 되돌리기" : "찾았어요 (제보 취소)"
+  );
   toggleButton.type = "button";
-  toggleButton.className = "text-button report-toggle";
-  toggleButton.textContent = "자세히 보기";
-  toggleButton.setAttribute("aria-expanded", "false");
-  toggleButton.setAttribute("aria-controls", detail.id);
-  toggleButton.setAttribute("aria-label", report.id + " 제보 자세히 보기");
-  actions.append(toggleButton);
+  toggleButton.dataset.action = "toggle";
+  toggleButton.dataset.id = report.id;
+  toggleButton.setAttribute(
+    "aria-label",
+    isCancelled ? `${report.id} 취소 되돌리기` : `${report.id} 찾았어요 (제보 취소)`
+  );
 
-  if (report.status === "active") {
-    const cancelButton = document.createElement("button");
-
-    cancelButton.type = "button";
-    cancelButton.className = "secondary-button report-cancel";
-    cancelButton.textContent = "찾았어요 (제보 취소)";
-    cancelButton.setAttribute("aria-label", report.id + " 찾았어요 (제보 취소)");
-    actions.append(cancelButton);
-  } else {
-    const cancelledNote = document.createElement("p");
-
-    cancelledNote.className = "report-cancelled-note";
-    cancelledNote.textContent = "이 제보는 취소되었어요.";
-    actions.append(cancelledNote);
-  }
-
-  item.append(summary, detail, actions);
+  actions.append(openButton, toggleButton);
+  item.append(top, icon, title, meta, actions);
   return item;
 }
 
-// 10주차: 지금 고른 필터에 맞는 제보만 골라냅니다.
 function getVisibleReports() {
   return myReports.filter((report) => {
     if (currentFilter === "all") return true;
@@ -744,7 +962,6 @@ function getVisibleReports() {
   });
 }
 
-// 35. 목록을 다시 그립니다. 필터에 맞는 제보만 카드로 만들고, 표시 중인 수와 빈 결과 안내를 함께 바꿉니다.
 function renderMyReportsList() {
   const visibleReports = getVisibleReports();
 
@@ -757,8 +974,6 @@ function renderMyReportsList() {
   const emptyAction = myReportsEmpty.querySelector("a");
 
   if (visibleReports.length === 0) {
-    // 제보가 하나라도 있는데 비었다면 '필터 결과만 없는 경우'입니다. 필터만 보고 판단하면
-    // 제보가 아예 없을 때 '취소됨'을 눌러도 다른 상태를 고르라는 엉뚱한 안내가 나옵니다.
     const filtered = myReports.length !== 0;
 
     emptyTitle.textContent = filtered
@@ -785,7 +1000,23 @@ function renderMyReportsList() {
   });
 }
 
-// 10주차: 필터 버튼을 누르면 누른 버튼 하나만 선택 표시·aria-pressed를 켜고 목록을 다시 그립니다.
+// 제보 상태를 접수됨 ↔ 취소됨으로 전환하고 목록과 상태 안내를 갱신합니다.
+function toggleReportStatus(reportId) {
+  const report = myReports.find((item) => item.id === reportId);
+  if (!report) return null;
+
+  const nextStatus = report.status === "cancelled" ? "active" : "cancelled";
+  report.status = nextStatus;
+  renderMyReportsList();
+
+  const actionNotice = nextStatus === "cancelled"
+    ? `${report.id} 제보를 취소했습니다.`
+    : `${report.id} 제보 취소를 되돌렸습니다.`;
+  myReportsStatus.textContent = `${actionNotice} ${myReportsStatus.textContent}`;
+
+  return report;
+}
+
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
     currentFilter = button.dataset.filter;
@@ -797,18 +1028,10 @@ filterButtons.forEach((button) => {
     });
 
     renderMyReportsList();
-
-    const count = getVisibleReports().length;
-    const filterName = button.textContent.trim();
-    myReportsStatus.textContent = count > 0
-      ? `${filterName} 제보 ${count}건이 표시됩니다.`
-      : myReports.length > 0
-        ? `${filterName} 제보가 없습니다. 다른 상태를 선택해 보세요.`
-        : `${filterName} 제보가 없습니다.`;
   });
 });
 
-// 11주차: 필터 결과가 비어 있을 때 '전체 보기'를 누르면 전체 필터로 돌아가고 초점도 맞춥니다.
+// 필터 결과가 비어 있을 때 '전체 보기'를 누르면 전체 필터로 돌아가고 초점도 맞춥니다.
 myReportsEmpty.querySelector("a").addEventListener("click", (event) => {
   if (currentFilter === "all" || myReports.length === 0) return;
   event.preventDefault();
@@ -817,44 +1040,38 @@ myReportsEmpty.querySelector("a").addEventListener("click", (event) => {
   allButton.focus();
 });
 
-// 36. 카드의 '자세히 보기'는 상세 내용을 펼치고 접습니다. '찾았어요'는 그 제보만 취소 상태로 바꿉니다.
+// 카드 목록의 이벤트 위임: data-action 값에 따라 상세 모달 열기 또는 상태 전환을 처리합니다.
 function handleMyReportsListClick(event) {
-  const toggleButton = event.target.closest(".report-toggle");
+  const button = event.target.closest("button[data-action]");
+  if (button === null) return;
 
-  if (toggleButton !== null) {
-    const card = toggleButton.closest(".report-card");
-    const detail = card.querySelector(".report-detail");
-    const reportId = card.dataset.reportId;
+  const reportId = button.dataset.id;
+  const report = myReports.find((item) => item.id === reportId);
+  if (!report) return;
 
-    detail.hidden = !detail.hidden;
-    const isExpanded = !detail.hidden;
-    toggleButton.textContent = isExpanded ? "접기" : "자세히 보기";
-    toggleButton.setAttribute("aria-expanded", String(isExpanded));
-    toggleButton.setAttribute("aria-label", reportId + (isExpanded ? " 제보 접기" : " 제보 자세히 보기"));
+  if (button.dataset.action === "open") {
+    openReportDetailModal(report, button);
     return;
   }
 
-  const cancelButton = event.target.closest(".report-cancel");
+  if (button.dataset.action !== "toggle") return;
 
-  if (cancelButton !== null) {
-    const reportId = cancelButton.closest(".report-card").dataset.reportId;
-    const report = myReports.find(function (item) {
-      return item.id === reportId;
-    });
+  toggleReportStatus(reportId);
 
-    report.status = "cancelled";
-    renderMyReportsList();
-
-    const nextButton = myReportsList.querySelector(
-      `[data-report-id="${reportId}"] .report-toggle`
-    );
-    const selectedFilter = document.querySelector(
-      '.filter-button[aria-pressed="true"]'
-    );
-    (nextButton || selectedFilter)?.focus();
-  }
+  const nextButton = myReportsList.querySelector(
+    `button[data-action="toggle"][data-id="${reportId}"]`
+  );
+  const selectedFilter = document.querySelector('.filter-button[aria-pressed="true"]');
+  (nextButton || selectedFilter)?.focus();
 }
 
-// 37. 이벤트와 함수를 연결하고, 처음 화면의 개수와 안내를 맞춥니다.
+reportModalToggleStatus.addEventListener("click", () => {
+  if (!activeModalReportId) return;
+  const updated = toggleReportStatus(activeModalReportId);
+  if (updated) {
+    syncReportModal(updated);
+  }
+});
+
 myReportsList.addEventListener("click", handleMyReportsListClick);
 renderMyReportsList();

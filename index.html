@@ -13,10 +13,10 @@
   <!--
   사용자: 교내에서 물건을 잃어버리거나 주운 학생·교직원
   목적: 분실물 제보 방법과 찾아가는 과정을 이해한다
-  핵심 행동: 상단 메뉴로 필요한 영역에 이동하고, 단계별로 분실·습득 제보를 완료한 뒤 내 제보 목록에서 상태별로 골라 보거나 취소한다
-  완료 조건: 제보 내용 확인 화면에서 제보를 완료해 접수번호 화면에 도달하고, 내 제보 목록에서 그 제보를 확인할 수 있다
-  정보 순서: 서비스 소개 → 주요 기능 → 이용 방법 → 단계별 제보 → 내 제보 목록
-  주요 메뉴: 서비스 소개(#about) → 단계별 제보(#flow) → 내 제보 목록(#myReports)
+  핵심 행동: 반응형 메뉴로 필요한 영역에 이동하고, 단계별로 분실·습득 제보를 완료한 뒤 내 제보 목록에서 상세 창을 열거나 상태를 변경한다
+  완료 조건: 제보 내용 확인 화면에서 제보를 완료해 접수번호 화면에 도달하고, 내 제보 목록 카드와 상세 모달에서 그 제보를 확인·관리할 수 있다
+  정보 순서: 서비스 소개 → 주요 기능(탭) → 이용 방법 → 단계별 제보 → 내 제보 목록(카드·모달) → 자주 묻는 질문(아코디언)
+  주요 메뉴: 서비스 소개(#about) → 단계별 제보(#flow) → 내 제보 목록(#myReports) → 자주 묻는 질문(#faq)
   -->
 
   <a class="skip-link" href="#top">본문 바로가기</a>
@@ -24,6 +24,8 @@
   <header class="site-header">
     <div class="header-inner">
       <a class="logo" href="#about">캠퍼스 분실물</a>
+
+      <a class="sidebar-cta" href="#flow"><span aria-hidden="true">＋</span> 새 제보 작성하기</a>
 
       <button id="menu-toggle" class="menu-toggle" type="button"
         aria-controls="main-nav" aria-expanded="false">
@@ -35,6 +37,7 @@
           <li><a href="#about">서비스 소개</a></li>
           <li><a href="#flow">단계별 제보</a></li>
           <li><a href="#myReports">내 제보 목록</a></li>
+          <li><a href="#faq">자주 묻는 질문</a></li>
         </ul>
       </nav>
     </div>
@@ -44,7 +47,7 @@
     <div class="hero">
       <h1>캠퍼스 분실물</h1>
       <p class="header-description">교내에서 잃어버린 물건과 주운 물건을 한곳에서 올리고 찾아갑니다.</p>
-      <button class="theme-button" id="themeButton" type="button" aria-pressed="false">어두운 테마로 바꾸기</button>
+      <button class="button theme-button" id="themeButton" type="button" aria-pressed="false">어두운 테마로 바꾸기</button>
     </div>
 
     <section id="about" class="content-section">
@@ -54,7 +57,7 @@
           <h3>캠퍼스 안에서 잃어버린 물건과 주인을 다시 이어줍니다</h3>
           <p>건물과 습득 장소별로 제보를 모아, 물건을 주운 사람과 잃어버린 사람이 한 곳에서 확인할 수 있습니다.</p>
         </div>
-        <div>
+        <div class="about-media">
           <img
             class="service-image"
             src="./assets/images/service.jpg"
@@ -67,52 +70,58 @@
     <section id="features" class="content-section">
       <h2>주요 기능</h2>
 
-      <div class="tabs" role="tablist" aria-label="주요 기능 선택">
-        <button id="tab-lost" class="tab is-active" type="button"
-          role="tab" aria-selected="true"
-          aria-controls="panel-lost" data-target="#panel-lost">
-          분실 제보
-        </button>
-        <button id="tab-found" class="tab" type="button"
-          role="tab" aria-selected="false"
-          aria-controls="panel-found" data-target="#panel-found">
-          습득 등록
-        </button>
-        <button id="tab-building" class="tab" type="button"
-          role="tab" aria-selected="false"
-          aria-controls="panel-building" data-target="#panel-building">
-          건물별 모아보기
-        </button>
-      </div>
+      <div class="tab-component" data-component="tabs">
+        <div class="tabs" role="tablist" aria-label="주요 기능 선택">
+          <button id="tab-lost" class="tab is-active" type="button"
+            role="tab" aria-selected="true" tabindex="0"
+            aria-controls="panel-lost" data-target="#panel-lost">
+            분실 제보
+          </button>
+          <button id="tab-found" class="tab" type="button"
+            role="tab" aria-selected="false" tabindex="-1"
+            aria-controls="panel-found" data-target="#panel-found">
+            습득 등록
+          </button>
+          <button id="tab-building" class="tab" type="button"
+            role="tab" aria-selected="false" tabindex="-1"
+            aria-controls="panel-building" data-target="#panel-building">
+            건물별 모아보기
+          </button>
+        </div>
 
-      <div id="panel-lost" class="panel is-active" role="tabpanel" aria-labelledby="tab-lost">
-        <h3>잃어버린 물건을 알려 주세요</h3>
-        <p>물건의 특징과 마지막으로 본 장소를 적어 두면, 같은 물건을 주운 사람이 등록했을 때 바로 연락받을 수 있습니다.</p>
-        <ul class="panel-list">
-          <li>물건 종류와 색, 크기 같은 특징</li>
-          <li>마지막으로 본 건물과 장소</li>
-          <li>연락받을 이메일</li>
-        </ul>
-      </div>
+        <p class="component-status" id="featuresTabStatus" role="status" aria-live="polite">
+          현재 선택한 기능: 분실 제보 (1 / 3)
+        </p>
 
-      <div id="panel-found" class="panel" role="tabpanel" aria-labelledby="tab-found" hidden>
-        <h3>주운 물건을 등록해 주세요</h3>
-        <p>주운 물건의 특징과 발견한 장소를 등록하면 주인이 확인하고 찾아갈 수 있습니다. 보관 중인 장소도 함께 적어 주세요.</p>
-        <ul class="panel-list">
-          <li>물건 종류와 겉으로 보이는 특징</li>
-          <li>발견한 건물과 장소</li>
-          <li>지금 물건을 맡겨 둔 곳</li>
-        </ul>
-      </div>
+        <div id="panel-lost" class="panel is-active" role="tabpanel" aria-labelledby="tab-lost">
+          <h3>잃어버린 물건을 알려 주세요</h3>
+          <p>물건의 특징과 마지막으로 본 장소를 적어 두면, 같은 물건을 주운 사람이 등록했을 때 바로 연락받을 수 있습니다.</p>
+          <ul class="panel-list">
+            <li>물건 종류와 색, 크기 같은 특징</li>
+            <li>마지막으로 본 건물과 장소</li>
+            <li>연락받을 이메일</li>
+          </ul>
+        </div>
 
-      <div id="panel-building" class="panel" role="tabpanel" aria-labelledby="tab-building" hidden>
-        <h3>건물별로 모아 봅니다</h3>
-        <p>도서관, 학생회관처럼 건물별로 제보를 모아 보여 주어, 자주 가는 건물의 분실물만 빠르게 확인할 수 있습니다.</p>
-        <ul class="panel-list">
-          <li>도서관: 학생증, 노트북 충전기</li>
-          <li>학생회관: 텀블러, 우산</li>
-          <li>공학관: 계산기, 이어폰</li>
-        </ul>
+        <div id="panel-found" class="panel" role="tabpanel" aria-labelledby="tab-found" hidden>
+          <h3>주운 물건을 등록해 주세요</h3>
+          <p>주운 물건의 특징과 발견한 장소를 등록하면 주인이 확인하고 찾아갈 수 있습니다. 보관 중인 장소도 함께 적어 주세요.</p>
+          <ul class="panel-list">
+            <li>물건 종류와 겉으로 보이는 특징</li>
+            <li>발견한 건물과 장소</li>
+            <li>지금 물건을 맡겨 둔 곳</li>
+          </ul>
+        </div>
+
+        <div id="panel-building" class="panel" role="tabpanel" aria-labelledby="tab-building" hidden>
+          <h3>건물별로 모아 봅니다</h3>
+          <p>도서관, 학생회관처럼 건물별로 제보를 모아 보여 주어, 자주 가는 건물의 분실물만 빠르게 확인할 수 있습니다.</p>
+          <ul class="panel-list">
+            <li>도서관: 학생증, 노트북 충전기</li>
+            <li>학생회관: 텀블러, 우산</li>
+            <li>공학관: 계산기, 이어폰</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -128,12 +137,12 @@
     <section id="flow" class="content-section flow-section">
       <h2>단계별 제보하기</h2>
       <p class="flow-intro">물건 정보 → 장소·연락 → 확인 → 완료 순서로 제보를 마칩니다. 중간에 돌아가 고쳐도 입력한 값은 그대로 남아 있습니다.</p>
-      <button class="primary-button" id="flowStart" type="button">제보 시작하기</button>
+      <button class="button primary-button" id="flowStart" type="button">제보 시작하기</button>
 
       <div class="flow-panel" id="flowPanel" hidden>
         <div class="flow-head">
           <p class="flow-progress" id="flowProgress" role="status" aria-live="polite">1 / 3 · 물건 정보</p>
-          <button class="text-button" id="flowRestartTop" type="button">처음부터 다시 시작</button>
+          <button class="button text-button" id="flowRestartTop" type="button">처음부터 다시 시작</button>
         </div>
 
         <ol class="flow-steps" aria-label="제보 진행 단계">
@@ -150,8 +159,14 @@
             <div class="flow-field">
               <fieldset class="choice-group" id="flowTypeGroup" aria-describedby="flowTypeError">
                 <legend>제보 종류 <span class="required">(필수)</span></legend>
-                <label class="choice"><input type="radio" name="flowType" value="lost"> 물건을 잃어버렸어요</label>
-                <label class="choice"><input type="radio" name="flowType" value="found" aria-controls="flowKeepField" aria-expanded="false"> 물건을 주웠어요</label>
+                <label class="choice">
+                  <input type="radio" name="flowType" value="lost">
+                  <span>물건을 잃어버렸어요</span>
+                </label>
+                <label class="choice">
+                  <input type="radio" name="flowType" value="found" aria-controls="flowKeepField" aria-expanded="false">
+                  <span>물건을 주웠어요</span>
+                </label>
               </fieldset>
               <p class="field-error" id="flowTypeError" role="alert"></p>
             </div>
@@ -180,7 +195,7 @@
 
             <p class="step-error" id="flowStepError1" role="alert"></p>
             <div class="flow-actions">
-              <button class="primary-button flow-next" type="button" data-step="1">장소·연락 입력하기</button>
+              <button class="button primary-button flow-next" type="button" data-step="1">장소·연락 입력하기</button>
             </div>
           </section>
 
@@ -232,8 +247,8 @@
 
             <p class="step-error" id="flowStepError2" role="alert"></p>
             <div class="flow-actions">
-              <button class="secondary-button flow-back" type="button" data-step="2">물건 정보 수정하기</button>
-              <button class="primary-button flow-next" type="button" data-step="2">제보 내용 확인하기</button>
+              <button class="button secondary-button flow-back" type="button" data-step="2">물건 정보 수정하기</button>
+              <button class="button primary-button flow-next" type="button" data-step="2">제보 내용 확인하기</button>
             </div>
           </section>
 
@@ -242,8 +257,8 @@
             <p class="flow-help">내용이 맞는지 확인하세요. 틀린 항목은 ‘수정’을 눌러 고칠 수 있고, 고친 값은 이 화면에 바로 반영됩니다.</p>
             <dl class="summary-list" id="flowSummary"></dl>
             <div class="flow-actions">
-              <button class="secondary-button flow-back" type="button" data-step="3">장소·연락 수정하기</button>
-              <button class="primary-button" id="flowSubmit" type="submit">제보 완료하기</button>
+              <button class="button secondary-button flow-back" type="button" data-step="3">장소·연락 수정하기</button>
+              <button class="button primary-button" id="flowSubmit" type="submit">제보 완료하기</button>
             </div>
             <p class="flow-submit-status" id="flowSubmitStatus" role="status" aria-live="polite"></p>
           </section>
@@ -253,8 +268,8 @@
             <p class="done-message" id="flowDoneMessage"></p>
             <dl class="summary-list" id="flowDoneSummary"></dl>
             <div class="flow-actions">
-              <a class="text-button" href="#myReports">내 제보 목록에서 보기</a>
-              <button class="primary-button" id="flowRestart" type="button">새 제보 작성하기</button>
+              <a class="button text-button" href="#myReports">내 제보 목록에서 보기</a>
+              <button class="button primary-button" id="flowRestart" type="button">새 제보 작성하기</button>
             </div>
           </section>
         </form>
@@ -265,11 +280,11 @@
       <h2>내 제보 목록</h2>
 
       <div class="report-filters" role="group" aria-label="내 제보 표시 범위">
-        <button class="filter-button is-active"
+        <button class="button filter-button is-active"
           type="button" data-filter="all" aria-pressed="true">전체</button>
-        <button class="filter-button"
+        <button class="button filter-button"
           type="button" data-filter="active" aria-pressed="false">접수됨</button>
-        <button class="filter-button"
+        <button class="button filter-button"
           type="button" data-filter="cancelled" aria-pressed="false">취소됨</button>
       </div>
 
@@ -280,15 +295,165 @@
       <div class="my-reports-empty" id="myReportsEmpty">
         <h3>아직 등록된 제보가 없어요.</h3>
         <p>‘단계별 제보’를 완료하면 여기에서 다시 보거나, 물건을 찾았을 때 취소할 수 있어요.</p>
-        <a class="text-button" href="#flow">제보하러 가기</a>
+        <a class="button text-button" href="#flow">제보하러 가기</a>
       </div>
       <ul class="my-reports-list" id="myReportsList" hidden></ul>
+    </section>
+
+    <section id="faq" class="content-section faq-section">
+      <h2>자주 묻는 질문</h2>
+      <p class="section-intro">분실물 제보와 찾아가는 과정에서 자주 묻는 내용을 모았습니다. 질문을 선택해 답변을 펼쳐 보세요.</p>
+
+      <p class="component-status" id="faqStatus" role="status" aria-live="polite">
+        현재 열린 질문이 없습니다. (총 4개 중 0개 열림)
+      </p>
+
+      <div class="accordion" id="faqAccordion" data-component="accordion">
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button
+              id="faq-trigger-1"
+              class="accordion-trigger"
+              type="button"
+              aria-expanded="false"
+              aria-controls="faq-panel-1"
+            >
+              <span class="accordion-question">습득한 물건은 어디에 맡겨 두는 것이 좋나요?</span>
+              <span class="accordion-state" aria-hidden="true">닫힘</span>
+            </button>
+          </h3>
+          <div
+            id="faq-panel-1"
+            class="accordion-panel"
+            role="region"
+            aria-labelledby="faq-trigger-1"
+            hidden
+          >
+            <p>학생회관 1층 분실물 보관함이나 가까운 건물 경비실에 맡긴 뒤, 단계별 제보에서 보관 장소를 함께 선택해 주세요. 직접 가지고 계신 경우에도 ‘내가 가지고 있어요’를 골라 등록할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button
+              id="faq-trigger-2"
+              class="accordion-trigger"
+              type="button"
+              aria-expanded="false"
+              aria-controls="faq-panel-2"
+            >
+              <span class="accordion-question">제보한 뒤 물건을 찾았거나 실수로 취소하면 어떻게 하나요?</span>
+              <span class="accordion-state" aria-hidden="true">닫힘</span>
+            </button>
+          </h3>
+          <div
+            id="faq-panel-2"
+            class="accordion-panel"
+            role="region"
+            aria-labelledby="faq-trigger-2"
+            hidden
+          >
+            <p>‘내 제보 목록’ 카드에서 ‘찾았어요 (제보 취소)’를 누르면 상태가 ‘취소됨’으로 바뀝니다. 잘못 눌렀더라도 같은 자리에 나타나는 ‘취소 되돌리기’ 버튼으로 언제든 다시 접수 상태로 복구할 수 있습니다.</p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button
+              id="faq-trigger-3"
+              class="accordion-trigger"
+              type="button"
+              aria-expanded="false"
+              aria-controls="faq-panel-3"
+            >
+              <span class="accordion-question">제보할 때 입력한 이메일은 어디에 표시되나요?</span>
+              <span class="accordion-state" aria-hidden="true">닫힘</span>
+            </button>
+          </h3>
+          <div
+            id="faq-panel-3"
+            class="accordion-panel"
+            role="region"
+            aria-labelledby="faq-trigger-3"
+            hidden
+          >
+            <p>이메일은 목록 카드에 바로 노출되지 않고, 카드의 ‘내용 보기’ 상세 창을 열었을 때만 본인이 확인할 수 있습니다. 학교 메일(.ac.kr)을 입력하면 접수 완료 안내도 학교 메일 기준으로 표시됩니다.</p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <h3 class="accordion-heading">
+            <button
+              id="faq-trigger-4"
+              class="accordion-trigger"
+              type="button"
+              aria-expanded="false"
+              aria-controls="faq-panel-4"
+            >
+              <span class="accordion-question">여러 건을 제보했을 때 상태별로 나눠 볼 수 있나요?</span>
+              <span class="accordion-state" aria-hidden="true">닫힘</span>
+            </button>
+          </h3>
+          <div
+            id="faq-panel-4"
+            class="accordion-panel"
+            role="region"
+            aria-labelledby="faq-trigger-4"
+            hidden
+          >
+            <p>‘내 제보 목록’ 상단의 전체·접수됨·취소됨 필터로 원하는 상태만 골라 볼 수 있습니다. 선택한 상태에 해당하는 제보가 없을 때는 ‘전체 보기’로 바로 돌아갈 수 있습니다.</p>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <p>© 2026 캠퍼스 분실물</p>
   </footer>
+
+  <div class="modal-backdrop" id="reportDetailModal" data-component="modal" hidden>
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reportModalTitle"
+      aria-describedby="reportModalDesc"
+    >
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="report-status" id="reportModalStatus">접수됨</span>
+          <h2 id="reportModalTitle" tabindex="-1">제보 상세 내용</h2>
+        </div>
+        <button
+          class="button secondary-button modal-close"
+          type="button"
+          data-modal-close
+          aria-label="제보 상세 창 닫기"
+        >
+          닫기
+        </button>
+      </div>
+      <p class="modal-desc" id="reportModalDesc">제보 접수 정보와 연락처를 확인할 수 있습니다.</p>
+      <dl class="summary-list modal-summary" id="reportModalSummary"></dl>
+      <div class="modal-actions">
+        <button
+          class="button text-button"
+          id="reportModalToggleStatus"
+          type="button"
+        >
+          찾았어요 (제보 취소)
+        </button>
+        <button
+          class="button primary-button"
+          type="button"
+          data-modal-close
+        >
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script src="script.js"></script>
 </body>
