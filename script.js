@@ -424,6 +424,14 @@ const flowDateLabels = {
   lost: "잃어버린 날짜",
   found: "주운 날짜"
 };
+const flowBuildingLabels = {
+  lost: "잃어버린 건물",
+  found: "주운 건물"
+};
+const flowPlaceLabels = {
+  lost: "잃어버린 상세 장소",
+  found: "주운 상세 장소"
+};
 const flowTotalSteps = flowStepNames.length;
 
 let flowStep = 0;
@@ -440,7 +448,9 @@ const flowCategory = document.querySelector("#flowCategory");
 const flowItem = document.querySelector("#flowItem");
 const flowItemCount = document.querySelector("#flowItemCount");
 const flowBuilding = document.querySelector("#flowBuilding");
+const flowBuildingLabel = document.querySelector("#flowBuildingLabel");
 const flowPlace = document.querySelector("#flowPlace");
+const flowPlaceLabel = document.querySelector("#flowPlaceLabel");
 const flowDate = document.querySelector("#flowDate");
 const flowDateLabel = document.querySelector("#flowDateLabel");
 const flowKeepField = document.querySelector("#flowKeepField");
@@ -621,7 +631,7 @@ function restoreDraft() {
       : 1;
 
   showFlowStep(step);
-  draftStatus.textContent = `작성 내용을 불러왔어요. ${step}단계부터 이어서 작성하세요.`;
+  draftStatus.textContent = `작성 내용을 불러왔어요. ${step}단계부터 이어서 작성하세요. 새 제보를 쓰려면 ‘임시 내용 버리고 새로 입력’을 누르세요(완료된 내 제보 목록은 그대로 유지돼요).`;
   draftDiscard.hidden = false;
 }
 
@@ -643,7 +653,12 @@ function checkFlowStep(step) {
 
   if (step === 2) {
     if (values.building === "") {
-      problems.push({ field: flowBuilding, message: "건물을 목록에서 골라 주세요." });
+      const buildingMessage = values.type === "found"
+        ? "주운 건물을 목록에서 골라 주세요."
+        : values.type === "lost"
+          ? "잃어버린 건물을 목록에서 골라 주세요."
+          : "건물을 목록에서 골라 주세요.";
+      problems.push({ field: flowBuilding, message: buildingMessage });
     }
     if (values.date === "") {
       problems.push({ field: flowDate, message: "날짜를 선택해 주세요. 정확히 모르면 가장 가까운 날을 골라 주세요." });
@@ -698,8 +713,8 @@ function fillSummary(listElement, withEditButtons) {
     { label: "제보 종류", value: reportTypes[values.type].label, step: 1 },
     { label: "물건 분류", value: values.category, step: 1 },
     { label: "물건 특징", value: values.item, step: 1 },
-    { label: "건물", value: values.building, step: 2 },
-    { label: "상세 장소", value: values.place === "" ? "입력하지 않음" : values.place, step: 2 },
+    { label: flowBuildingLabels[values.type], value: values.building, step: 2 },
+    { label: flowPlaceLabels[values.type], value: values.place === "" ? "입력하지 않음" : values.place, step: 2 },
     { label: flowDateLabels[values.type], value: values.date, step: 2 }
   ];
 
@@ -755,6 +770,8 @@ function updateFlowTypeView() {
   const type = getFlowValues().type;
   const showKeep = type === "found";
 
+  flowBuildingLabel.innerHTML = `${type === "" ? "건물" : flowBuildingLabels[type]} <span class="required">(필수)</span>`;
+  flowPlaceLabel.textContent = `${type === "" ? "상세 장소" : flowPlaceLabels[type]} (선택)`;
   flowDateLabel.innerHTML = `${type === "" ? "날짜" : flowDateLabels[type]} <span class="required">(필수)</span>`;
   flowKeepField.hidden = !showKeep;
   flowKeep.disabled = !showKeep;
@@ -840,12 +857,12 @@ function finishFlowSubmit() {
   flowSubmit.setAttribute("aria-busy", "false");
   flowSubmit.textContent = "제보 완료하기";
 
-  const didFail = Math.random() < 0.2;
+  const didFail = Math.random() === 0;
 
   if (didFail === true) {
     flowSubmitStatus.classList.remove("is-pending");
     flowSubmitStatus.classList.add("is-error");
-    flowSubmitStatus.textContent = "접수 중 문제가 생겼어요. 입력하신 내용은 그대로 남아 있어요. ‘제보 완료하기’를 다시 눌러 주세요.";
+    flowSubmitStatus.textContent = "일시적인 연결 문제가 생겼어요. 입력하신 내용은 그대로 남아 있으니 ‘제보 완료하기’를 다시 눌러 주세요.";
     return;
   }
 
@@ -919,7 +936,7 @@ function handleFlowRestart(showRestartMessage = false) {
   updateFlowTypeView();
   showFlowStep(1);
   if (showRestartMessage === true) {
-    draftStatus.textContent = "처음부터 입력할 수 있어요.";
+    draftStatus.textContent = "작성 중이던 임시 내용을 비웠어요. 완료된 내 제보 목록은 그대로 남아 있으며, 처음부터 새로 입력할 수 있어요.";
   }
 }
 
@@ -1118,8 +1135,8 @@ function syncReportModal(report) {
   const detailRows = [
     { label: "접수번호", value: report.id },
     { label: "접수 일시", value: formatReportDate(report.createdAt) },
-    { label: "건물", value: report.building },
-    { label: "상세 장소", value: report.place === "" ? "입력하지 않음" : report.place },
+    { label: flowBuildingLabels[report.type] || "건물", value: report.building },
+    { label: flowPlaceLabels[report.type] || "상세 장소", value: report.place === "" ? "입력하지 않음" : report.place },
     { label: report.dateLabel, value: report.date }
   ];
 

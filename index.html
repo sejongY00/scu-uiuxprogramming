@@ -155,7 +155,7 @@
         <div class="draft-notice">
           <p id="draft-status" role="status" aria-live="polite"></p>
           <button id="draft-discard" class="button secondary-button" type="button" hidden>
-            처음부터 입력하기
+            임시 내용 버리고 새로 입력
           </button>
         </div>
 
@@ -210,7 +210,7 @@
             <h3 tabindex="-1">장소와 연락처</h3>
 
             <div class="flow-field">
-              <label for="flowBuilding">건물 <span class="required">(필수)</span></label>
+              <label for="flowBuilding" id="flowBuildingLabel">건물 <span class="required">(필수)</span></label>
               <select id="flowBuilding" name="flowBuilding" aria-describedby="flowBuildingError">
                 <option value="">건물을 골라 주세요</option>
                 <option value="도서관">도서관</option>
@@ -223,7 +223,7 @@
             </div>
 
             <div class="flow-field">
-              <label for="flowPlace">상세 장소 (선택)</label>
+              <label for="flowPlace" id="flowPlaceLabel">상세 장소 (선택)</label>
               <input type="text" id="flowPlace" name="flowPlace" maxlength="30" placeholder="예: 2층 열람실 창가 자리">
             </div>
 

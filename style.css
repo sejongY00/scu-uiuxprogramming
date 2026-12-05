@@ -786,6 +786,7 @@ h3 {
   margin: 0 0 20px;
   padding: 14px 18px;
   border: 1px solid var(--color-accent-line);
+  border-left: 4px solid var(--color-accent);
   border-radius: 12px;
   background-color: var(--color-surface);
 }
