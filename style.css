@@ -231,6 +231,13 @@ main,
   background-color: var(--color-accent-soft);
 }
 
+.secondary-button:disabled {
+  border-color: var(--color-line-strong);
+  color: var(--color-disabled-ink);
+  background-color: var(--color-disabled-surface);
+  cursor: not-allowed;
+}
+
 .text-button {
   padding: 6px 10px;
   border-color: transparent;
@@ -243,6 +250,14 @@ main,
 .text-button:hover {
   color: var(--color-accent-strong);
   background-color: var(--color-accent-soft);
+}
+
+.text-button:disabled {
+  border-color: transparent;
+  color: var(--color-disabled-ink);
+  background: transparent;
+  text-decoration: none;
+  cursor: not-allowed;
 }
 
 .theme-button {
@@ -457,11 +472,15 @@ main,
     text-decoration: none;
   }
 
+  body {
+    padding-left: 250px;
+  }
+
   main,
   .site-footer {
-    width: auto;
+    width: 100%;
     max-width: 1100px;
-    margin: 0 auto 0 250px;
+    margin: 0 auto;
     padding-left: 36px;
     padding-right: 36px;
   }
@@ -759,6 +778,42 @@ h3 {
   content: "✓ ";
 }
 
+.draft-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-accent-line);
+  border-radius: 12px;
+  background-color: var(--color-surface);
+}
+
+.draft-notice p {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.draft-notice:has(p:empty) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+}
+
+.draft-notice #draft-discard[hidden] {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .draft-notice {
+    flex-wrap: wrap;
+  }
+}
+
 .flow-step {
   max-width: 570px;
 }
@@ -782,7 +837,6 @@ h3 {
 .flow-field input[type="date"],
 .flow-field input[type="email"],
 .flow-field input[type="text"] {
-  display: block;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -793,6 +847,12 @@ h3 {
   color: var(--color-ink);
   font: inherit;
   background-color: var(--color-surface);
+}
+
+.flow-field input[type="date"],
+.flow-field input[type="email"],
+.flow-field input[type="text"] {
+  display: block;
 }
 
 .flow-field select:focus-visible,
@@ -1217,6 +1277,7 @@ h3 {
 }
 
 .accordion-item {
+  position: relative;
   border: 1px solid var(--color-line-strong);
   border-radius: 14px;
   background-color: var(--color-surface);
@@ -1227,7 +1288,16 @@ h3 {
 .accordion-item.is-open {
   border-color: var(--color-accent);
   background-color: var(--color-accent-wash);
-  box-shadow: inset 4px 0 0 var(--color-accent);
+}
+
+.accordion-item.is-open::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 4px;
+  background-color: var(--color-accent);
+  pointer-events: none;
 }
 
 .accordion-heading {
@@ -1399,6 +1469,11 @@ h3 {
     align-items: stretch;
   }
 
+  .about-text,
+  .about-media {
+    flex: 0 1 auto;
+  }
+
   h1 {
     font-size: 36px;
   }
@@ -1436,6 +1511,11 @@ h3 {
   .flow-actions .primary-button,
   .flow-actions .secondary-button,
   #flowStart {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .draft-notice #draft-discard {
     width: 100%;
     min-height: 48px;
   }

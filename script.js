@@ -5,12 +5,16 @@
 // 10주차: 주소(#)에 맞춘 현재 메뉴 표시, 모바일 메뉴 버튼, 내 제보 목록 상태 필터를 추가합니다.
 // 11주차: 현재 메뉴 제목 반영, 모바일 메뉴 Esc 닫기, 결과 상태 알림, 취소 후 초점 복귀, 빈 결과 전체 보기를 추가합니다.
 // 12주차: 재사용 UI 컴포넌트(탭·아코디언·모달), 반응형 탐색, 데이터 기반 제보 카드 구조를 정리합니다.
+// 13주차: 작성 중 입력·선택·진행 단계 임시 보관·복구·초기화와 완료 목록 유지 기능을 추가합니다.
 console.log("JavaScript가 연결되었습니다.");
 
 // 1. 변하지 않는 값은 const로 저장합니다.
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 const itemInfoLimit = 30;
 const itemInfoWarningLength = 25;
+const draftKey = "campus-lost-found-draft-v1";
+const reportsKey = "campus-lost-found-reports-v1";
 
 // 제보 종류(분실/습득)마다 달라지는 문구입니다.
 const reportTypes = {
@@ -448,6 +452,14 @@ const flowSubmitStatus = document.querySelector("#flowSubmitStatus");
 const flowSummary = document.querySelector("#flowSummary");
 const flowDoneSummary = document.querySelector("#flowDoneSummary");
 const flowDoneMessage = document.querySelector("#flowDoneMessage");
+const draftStatus = document.querySelector("#draft-status");
+const draftDiscard = document.querySelector("#draft-discard");
+const flowRestartTop = document.querySelector("#flowRestartTop");
+
+const allowedFlowTypes = ["lost", "found"];
+const allowedFlowCategories = Array.from(flowCategory.options).map((option) => option.value).filter(Boolean);
+const allowedFlowBuildings = Array.from(flowBuilding.options).map((option) => option.value).filter(Boolean);
+const allowedFlowKeeps = Array.from(flowKeep.options).map((option) => option.value).filter(Boolean);
 
 function padNumber(number) {
   return String(number).padStart(2, "0");
@@ -472,6 +484,145 @@ function getFlowValues() {
     keep: type === "found" ? flowKeep.value : "",
     email: flowEmail.value.trim()
   };
+}
+
+function getDraftValues() {
+  return {
+    ...getFlowValues(),
+    step: flowStep
+  };
+}
+
+function hasDraftInput(draft) {
+  return Boolean(
+    draft.type
+    || draft.category
+    || draft.item
+    || draft.building
+    || draft.place
+    || draft.date
+    || draft.keep
+    || draft.email
+  );
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(draftKey);
+  } catch {}
+  draftDiscard.hidden = true;
+  draftStatus.textContent = "";
+}
+
+function saveDraft() {
+  if (flowStep < 1 || flowStep > flowTotalSteps) {
+    return;
+  }
+  const draft = getDraftValues();
+  if (!hasDraftInput(draft)) {
+    clearDraft();
+    return;
+  }
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    const savedMessage = "작성 내용을 임시 보관했어요.";
+    if (draftStatus.textContent !== savedMessage) {
+      draftStatus.textContent = savedMessage;
+    }
+  } catch {
+    draftStatus.textContent = "작성 내용을 임시 보관하지 못했어요. 새로고침하면 작성 내용이 사라질 수 있어요.";
+  }
+}
+
+function readDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (!draft || typeof draft !== "object" || typeof draft.item !== "string") {
+      return null;
+    }
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
+function restoreDraft() {
+  const draft = readDraft();
+  if (!draft) {
+    return;
+  }
+
+  const validType = typeof draft.type === "string" && allowedFlowTypes.includes(draft.type)
+    ? draft.type
+    : "";
+  const validCategory = typeof draft.category === "string" && allowedFlowCategories.includes(draft.category)
+    ? draft.category
+    : "";
+  const validItem = draft.item.trim().slice(0, itemInfoLimit);
+  const validBuilding = typeof draft.building === "string" && allowedFlowBuildings.includes(draft.building)
+    ? draft.building
+    : "";
+  const validPlace = typeof draft.place === "string"
+    ? draft.place.trim().slice(0, itemInfoLimit)
+    : "";
+  const validDate = typeof draft.date === "string"
+    && isoDatePattern.test(draft.date)
+    && draft.date <= getToday()
+    ? draft.date
+    : "";
+  const validKeep = validType === "found"
+    && typeof draft.keep === "string"
+    && allowedFlowKeeps.includes(draft.keep)
+    ? draft.keep
+    : "";
+  const validEmail = typeof draft.email === "string" ? draft.email.trim() : "";
+
+  const normalizedDraft = {
+    type: validType,
+    category: validCategory,
+    item: validItem,
+    building: validBuilding,
+    place: validPlace,
+    date: validDate,
+    keep: validKeep,
+    email: validEmail
+  };
+
+  if (!hasDraftInput(normalizedDraft)) {
+    return;
+  }
+
+  flowPanel.hidden = false;
+  flowStart.hidden = true;
+  flowDate.max = getToday();
+
+  flowForm.querySelectorAll('input[name="flowType"]').forEach((radio) => {
+    radio.checked = radio.value === validType;
+  });
+  flowCategory.value = validCategory;
+  flowItem.value = validItem;
+  handleFlowItemInput();
+  flowBuilding.value = validBuilding;
+  flowPlace.value = validPlace;
+  flowDate.value = validDate;
+  updateFlowTypeView();
+  if (validType === "found") {
+    flowKeep.value = validKeep;
+  }
+  flowEmail.value = validEmail;
+
+  const validStep = Number.isInteger(draft.step) && draft.step >= 1 && draft.step <= flowTotalSteps;
+  const step1Ok = checkFlowStep(1).length === 0;
+  const step2Ok = checkFlowStep(2).length === 0;
+  const step = validStep && draft.step === 3 && step1Ok && step2Ok
+    ? 3
+    : validStep && draft.step >= 2 && step1Ok
+      ? 2
+      : 1;
+
+  showFlowStep(step);
+  draftStatus.textContent = `작성 내용을 불러왔어요. ${step}단계부터 이어서 작성하세요.`;
+  draftDiscard.hidden = false;
 }
 
 function checkFlowStep(step) {
@@ -595,6 +746,9 @@ function showFlowStep(step) {
   heading.focus({ preventScroll: true });
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   flowPanel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  if (step <= flowTotalSteps) {
+    saveDraft();
+  }
 }
 
 function updateFlowTypeView() {
@@ -666,6 +820,8 @@ function handleFlowSubmit(event) {
   isFlowSubmitting = true;
   flowForm.setAttribute("aria-busy", "true");
   flowSubmit.disabled = true;
+  draftDiscard.disabled = true;
+  flowRestartTop.disabled = true;
   flowSubmit.setAttribute("aria-busy", "true");
   flowSubmit.textContent = "제출 중...";
   flowSubmitStatus.classList.remove("is-error");
@@ -679,6 +835,8 @@ function finishFlowSubmit() {
   isFlowSubmitting = false;
   flowForm.setAttribute("aria-busy", "false");
   flowSubmit.disabled = false;
+  draftDiscard.disabled = false;
+  flowRestartTop.disabled = false;
   flowSubmit.setAttribute("aria-busy", "false");
   flowSubmit.textContent = "제보 완료하기";
 
@@ -699,10 +857,6 @@ function finishFlowSubmit() {
   reportCount = reportCount + 1;
   const reportId = `LF-${String(reportCount).padStart(3, "0")}`;
 
-  flowDoneMessage.textContent =
-    `접수번호 ${reportId} · ${makeReportMessage(reportTypes[values.type].label, values.email, reportCount)}`;
-  fillSummary(flowDoneSummary, false);
-
   myReports.unshift({
     id: reportId,
     type: values.type,
@@ -718,12 +872,30 @@ function finishFlowSubmit() {
     status: "active",
     createdAt: new Date().toISOString()
   });
-  renderMyReportsList();
 
+  if (!saveMyReports()) {
+    myReports.shift();
+    reportCount = reportCount - 1;
+    flowSubmitStatus.classList.remove("is-pending");
+    flowSubmitStatus.classList.add("is-error");
+    flowSubmitStatus.textContent = "제보를 저장하지 못했어요. 입력하신 내용은 그대로 남아 있어요. 다시 시도해 주세요.";
+    return;
+  }
+
+  flowDoneMessage.textContent =
+    `접수번호 ${reportId} · ${makeReportMessage(reportTypes[values.type].label, values.email, reportCount)}`;
+  fillSummary(flowDoneSummary, false);
+
+  clearDraft();
+  renderMyReportsList();
   showFlowStep(4);
 }
 
-function handleFlowRestart() {
+function handleFlowRestart(showRestartMessage = false) {
+  if (isFlowSubmitting === true) {
+    return;
+  }
+  clearDraft();
   flowForm.reset();
   clearFlowErrors(flowForm);
   flowForm.querySelectorAll("[data-was-invalid]").forEach((field) => {
@@ -738,12 +910,17 @@ function handleFlowRestart() {
   isFlowSubmitting = false;
   flowForm.setAttribute("aria-busy", "false");
   flowSubmit.disabled = false;
+  draftDiscard.disabled = false;
+  flowRestartTop.disabled = false;
   flowSubmit.setAttribute("aria-busy", "false");
   flowSubmit.textContent = "제보 완료하기";
   flowSubmitStatus.textContent = "";
   flowSubmitStatus.classList.remove("is-pending", "is-error");
   updateFlowTypeView();
   showFlowStep(1);
+  if (showRestartMessage === true) {
+    draftStatus.textContent = "처음부터 입력할 수 있어요.";
+  }
 }
 
 function revalidateFlowField(fieldElement, step) {
@@ -812,6 +989,8 @@ flowStart.addEventListener("click", handleFlowStart);
 flowItem.addEventListener("input", handleFlowItemInput);
 flowForm.addEventListener("input", handleFlowFieldChange);
 flowForm.addEventListener("change", handleFlowFieldChange);
+flowForm.addEventListener("input", saveDraft);
+flowForm.addEventListener("change", saveDraft);
 flowForm.addEventListener("keydown", handleFlowKeydown);
 flowForm.addEventListener("submit", handleFlowSubmit);
 flowSummary.addEventListener("click", handleSummaryEdit);
@@ -821,12 +1000,76 @@ document.querySelectorAll(".flow-next").forEach((button) => {
 document.querySelectorAll(".flow-back").forEach((button) => {
   button.addEventListener("click", handleFlowBack);
 });
-document.querySelector("#flowRestart").addEventListener("click", handleFlowRestart);
-document.querySelector("#flowRestartTop").addEventListener("click", handleFlowRestart);
+draftDiscard.addEventListener("click", () => handleFlowRestart(true));
+flowRestartTop.addEventListener("click", () => handleFlowRestart(true));
+document.querySelector("#flowRestart").addEventListener("click", () => handleFlowRestart(false));
 
 // ---------- 내 제보 목록(데이터 기반 카드 + 상세 모달) ----------
 
-let myReports = [];
+function isValidStoredReport(report) {
+  if (!report || typeof report !== "object") return false;
+  if (typeof report.id !== "string" || report.id.trim() === "") return false;
+  if (!allowedFlowTypes.includes(report.type)) return false;
+  if (report.status !== "active" && report.status !== "cancelled") return false;
+  if (typeof report.category !== "string" || report.category.trim() === "") return false;
+  if (typeof report.item !== "string" || report.item.trim() === "") return false;
+  if (typeof report.building !== "string" || report.building.trim() === "") return false;
+  if (typeof report.date !== "string") return false;
+  if (typeof report.email !== "string") return false;
+  return true;
+}
+
+function loadMyReports() {
+  try {
+    const raw = localStorage.getItem(reportsKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isValidStoredReport).map((report) => ({
+      id: report.id.trim(),
+      type: report.type,
+      typeLabel: typeof report.typeLabel === "string" && report.typeLabel
+        ? report.typeLabel
+        : reportTypes[report.type].label,
+      category: report.category,
+      item: report.item.trim().slice(0, itemInfoLimit),
+      building: report.building,
+      place: typeof report.place === "string" ? report.place.trim().slice(0, itemInfoLimit) : "",
+      dateLabel: typeof report.dateLabel === "string" && report.dateLabel
+        ? report.dateLabel
+        : flowDateLabels[report.type],
+      date: report.date,
+      keep: report.type === "found" && typeof report.keep === "string" ? report.keep : "",
+      email: report.email.trim(),
+      status: report.status,
+      createdAt: typeof report.createdAt === "string" ? report.createdAt : ""
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function saveMyReports() {
+  try {
+    localStorage.setItem(reportsKey, JSON.stringify(myReports));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getNextReportCount(reports) {
+  const maxNumber = reports.reduce((maxCount, report) => {
+    const match = /^LF-(\d+)$/.exec(report.id);
+    if (!match) return maxCount;
+    const num = Number(match[1]);
+    return num > maxCount ? num : maxCount;
+  }, 0);
+  return Math.max(maxNumber, reports.length);
+}
+
+let myReports = loadMyReports();
+reportCount = getNextReportCount(myReports);
 let currentFilter = "all";
 let activeModalReportId = "";
 
@@ -1007,6 +1250,7 @@ function toggleReportStatus(reportId) {
 
   const nextStatus = report.status === "cancelled" ? "active" : "cancelled";
   report.status = nextStatus;
+  saveMyReports();
   renderMyReportsList();
 
   const actionNotice = nextStatus === "cancelled"
@@ -1075,3 +1319,4 @@ reportModalToggleStatus.addEventListener("click", () => {
 
 myReportsList.addEventListener("click", handleMyReportsListClick);
 renderMyReportsList();
+restoreDraft();
