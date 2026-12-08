@@ -153,6 +153,8 @@ h3 {
 }
 
 p {
+  overflow-wrap: break-word;
+  word-break: keep-all;
   text-wrap: pretty;
 }
 
@@ -260,8 +262,15 @@ main,
   cursor: not-allowed;
 }
 
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
 .theme-button {
-  margin-top: 16px;
   padding: 10px 16px;
   border-color: var(--color-line-strong);
   color: var(--color-ink);
@@ -958,6 +967,11 @@ h3 {
   font-weight: 800;
 }
 
+.flow-field .choice:has(input:focus) {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+}
+
 .flow-field .choice:has(input:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: 3px;
@@ -1458,6 +1472,16 @@ h3 {
   .hero {
     padding-top: 32px;
     padding-bottom: 24px;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions .button {
+    width: 100%;
+    min-height: 48px;
   }
 
   .content-section {

@@ -6,6 +6,7 @@
 // 11주차: 현재 메뉴 제목 반영, 모바일 메뉴 Esc 닫기, 결과 상태 알림, 취소 후 초점 복귀, 빈 결과 전체 보기를 추가합니다.
 // 12주차: 재사용 UI 컴포넌트(탭·아코디언·모달), 반응형 탐색, 데이터 기반 제보 카드 구조를 정리합니다.
 // 13주차: 작성 중 입력·선택·진행 단계 임시 보관·복구·초기화와 완료 목록 유지 기능을 추가합니다.
+// 14주차: 저장 뒤 접수됨 목록 전환, 초기화·수정 시 입력 초점 이동, 바로 제보하기 진입 연동을 추가합니다.
 console.log("JavaScript가 연결되었습니다.");
 
 // 1. 변하지 않는 값은 const로 저장합니다.
@@ -75,6 +76,9 @@ function renderSummaryRows(listElement, rows, withEditButtons) {
 
       editButton.type = "button";
       editButton.dataset.step = String(row.step);
+      if (row.fieldId) {
+        editButton.dataset.field = row.fieldId;
+      }
       editButton.setAttribute("aria-label", `${row.label} 수정`);
       detail.append(editButton);
     }
@@ -687,6 +691,16 @@ function clearFlowErrors(root) {
   });
 }
 
+function focusFlowTarget(targetElement, preventScroll = false) {
+  if (!targetElement) return;
+  const focusTarget = targetElement.tagName === "FIELDSET"
+    ? targetElement.querySelector("input:checked") || targetElement.querySelector("input")
+    : targetElement;
+  if (focusTarget) {
+    focusTarget.focus({ preventScroll });
+  }
+}
+
 function showFlowProblems(section, problems) {
   problems.forEach((problem) => {
     const wrapper = problem.field.closest(".flow-field");
@@ -702,26 +716,24 @@ function showFlowProblems(section, problems) {
   section.querySelector(".step-error").textContent =
     `확인이 필요한 항목이 ${problems.length}개 있어요. 아래 오류 안내를 보고 고친 뒤 다시 눌러 주세요.`;
 
-  const firstField = problems[0].field;
-  const focusTarget = firstField.tagName === "FIELDSET" ? firstField.querySelector("input") : firstField;
-  focusTarget.focus();
+  focusFlowTarget(problems[0].field);
 }
 
 function fillSummary(listElement, withEditButtons) {
   const values = getFlowValues();
   const rows = [
-    { label: "제보 종류", value: reportTypes[values.type].label, step: 1 },
-    { label: "물건 분류", value: values.category, step: 1 },
-    { label: "물건 특징", value: values.item, step: 1 },
-    { label: flowBuildingLabels[values.type], value: values.building, step: 2 },
-    { label: flowPlaceLabels[values.type], value: values.place === "" ? "입력하지 않음" : values.place, step: 2 },
-    { label: flowDateLabels[values.type], value: values.date, step: 2 }
+    { label: "제보 종류", value: reportTypes[values.type].label, step: 1, fieldId: "flowTypeGroup" },
+    { label: "물건 분류", value: values.category, step: 1, fieldId: "flowCategory" },
+    { label: "물건 특징", value: values.item, step: 1, fieldId: "flowItem" },
+    { label: flowBuildingLabels[values.type], value: values.building, step: 2, fieldId: "flowBuilding" },
+    { label: flowPlaceLabels[values.type], value: values.place === "" ? "입력하지 않음" : values.place, step: 2, fieldId: "flowPlace" },
+    { label: flowDateLabels[values.type], value: values.date, step: 2, fieldId: "flowDate" }
   ];
 
   if (values.type === "found") {
-    rows.push({ label: "맡겨 둔 곳", value: values.keep, step: 2 });
+    rows.push({ label: "맡겨 둔 곳", value: values.keep, step: 2, fieldId: "flowKeep" });
   }
-  rows.push({ label: "이메일", value: values.email, step: 2 });
+  rows.push({ label: "이메일", value: values.email, step: 2, fieldId: "flowEmail" });
 
   renderSummaryRows(listElement, rows, withEditButtons);
 }
@@ -787,6 +799,29 @@ function handleFlowStart() {
   flowStart.hidden = true;
   flowDate.max = getToday();
   showFlowStep(1);
+  focusFlowTarget(flowTypeGroup, true);
+}
+
+function openFlowFromShortcut(event) {
+  event.preventDefault();
+  if (window.location.hash !== "#flow") {
+    window.location.hash = "#flow";
+  } else {
+    updateCurrentNav();
+  }
+
+  if (flowPanel.hidden) {
+    handleFlowStart();
+    return;
+  }
+
+  if (flowStep === 4) {
+    handleFlowRestart(false);
+    return;
+  }
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  flowPanel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
 function handleFlowNext(event) {
@@ -814,6 +849,9 @@ function handleSummaryEdit(event) {
 
   if (editButton !== null) {
     showFlowStep(Number(editButton.dataset.step));
+    if (editButton.dataset.field) {
+      focusFlowTarget(document.getElementById(editButton.dataset.field));
+    }
   }
 }
 
@@ -904,6 +942,9 @@ function finishFlowSubmit() {
   fillSummary(flowDoneSummary, false);
 
   clearDraft();
+  if (currentFilter === "cancelled") {
+    setReportFilter("active");
+  }
   renderMyReportsList();
   showFlowStep(4);
 }
@@ -938,6 +979,7 @@ function handleFlowRestart(showRestartMessage = false) {
   if (showRestartMessage === true) {
     draftStatus.textContent = "작성 중이던 임시 내용을 비웠어요. 완료된 내 제보 목록은 그대로 남아 있으며, 처음부터 새로 입력할 수 있어요.";
   }
+  focusFlowTarget(flowTypeGroup, true);
 }
 
 function revalidateFlowField(fieldElement, step) {
@@ -1003,6 +1045,9 @@ function handleFlowKeydown(event) {
 }
 
 flowStart.addEventListener("click", handleFlowStart);
+document.querySelectorAll("#heroStartCta, .sidebar-cta").forEach((link) => {
+  link.addEventListener("click", openFlowFromShortcut);
+});
 flowItem.addEventListener("input", handleFlowItemInput);
 flowForm.addEventListener("input", handleFlowFieldChange);
 flowForm.addEventListener("change", handleFlowFieldChange);
@@ -1278,23 +1323,29 @@ function toggleReportStatus(reportId) {
   return report;
 }
 
+function setReportFilter(filter) {
+  currentFilter = filter;
+  filterButtons.forEach((item) => {
+    const selected = item.dataset.filter === filter;
+    item.classList.toggle("is-active", selected);
+    item.setAttribute("aria-pressed", String(selected));
+  });
+}
+
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    currentFilter = button.dataset.filter;
-
-    filterButtons.forEach((item) => {
-      const selected = item === button;
-      item.classList.toggle("is-active", selected);
-      item.setAttribute("aria-pressed", String(selected));
-    });
-
+    setReportFilter(button.dataset.filter);
     renderMyReportsList();
   });
 });
 
-// 필터 결과가 비어 있을 때 '전체 보기'를 누르면 전체 필터로 돌아가고 초점도 맞춥니다.
+// 빈 목록에서는 바로 제보 시작, 필터 결과만 비어 있을 때는 전체 필터로 돌아가고 초점도 맞춥니다.
 myReportsEmpty.querySelector("a").addEventListener("click", (event) => {
-  if (currentFilter === "all" || myReports.length === 0) return;
+  if (myReports.length === 0) {
+    openFlowFromShortcut(event);
+    return;
+  }
+  if (currentFilter === "all") return;
   event.preventDefault();
   const allButton = document.querySelector('[data-filter="all"]');
   allButton.click();
