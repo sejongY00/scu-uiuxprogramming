@@ -7,6 +7,7 @@
 // 12주차: 재사용 UI 컴포넌트(탭·아코디언·모달), 반응형 탐색, 데이터 기반 제보 카드 구조를 정리합니다.
 // 13주차: 작성 중 입력·선택·진행 단계 임시 보관·복구·초기화와 완료 목록 유지 기능을 추가합니다.
 // 14주차: 저장 뒤 접수됨 목록 전환, 초기화·수정 시 입력 초점 이동, 바로 제보하기 진입 연동을 추가합니다.
+// 기말 완성: 어두운 테마 새로고침 유지, 완료 화면 목록 이동 초점·버튼 개선, 상태 변경 저장 실패 복구를 추가합니다.
 console.log("JavaScript가 연결되었습니다.");
 
 // 1. 변하지 않는 값은 const로 저장합니다.
@@ -16,6 +17,7 @@ const itemInfoLimit = 30;
 const itemInfoWarningLength = 25;
 const draftKey = "campus-lost-found-draft-v1";
 const reportsKey = "campus-lost-found-reports-v1";
+const themeKey = "campus-lost-found-theme-v1";
 
 // 제보 종류(분실/습득)마다 달라지는 문구입니다.
 const reportTypes = {
@@ -137,15 +139,34 @@ navLinks.forEach((link) => {
 
 // ---------- 화면 테마 전환 ----------
 
-function handleThemeClick() {
-  const isDark = document.body.classList.toggle("dark");
-
+function applyTheme(isDark) {
+  document.body.classList.toggle("dark", isDark);
   themeButton.textContent = isDark
     ? "밝은 테마로 바꾸기"
     : "어두운 테마로 바꾸기";
   themeButton.setAttribute("aria-pressed", String(isDark));
 }
 
+function restoreTheme() {
+  try {
+    const savedTheme = localStorage.getItem(themeKey);
+    if (savedTheme === "dark") {
+      applyTheme(true);
+    } else if (savedTheme === "light") {
+      applyTheme(false);
+    }
+  } catch {}
+}
+
+function handleThemeClick() {
+  const isDark = !document.body.classList.contains("dark");
+  applyTheme(isDark);
+  try {
+    localStorage.setItem(themeKey, isDark ? "dark" : "light");
+  } catch {}
+}
+
+restoreTheme();
 themeButton.addEventListener("click", handleThemeClick);
 
 // 이메일에 문제가 있으면 안내 문구를, 없으면 빈 문자열을 반환합니다.
@@ -466,6 +487,7 @@ const flowSubmitStatus = document.querySelector("#flowSubmitStatus");
 const flowSummary = document.querySelector("#flowSummary");
 const flowDoneSummary = document.querySelector("#flowDoneSummary");
 const flowDoneMessage = document.querySelector("#flowDoneMessage");
+const flowDoneListLink = document.querySelector("#flowDoneListLink");
 const draftStatus = document.querySelector("#draft-status");
 const draftDiscard = document.querySelector("#draft-discard");
 const flowRestartTop = document.querySelector("#flowRestartTop");
@@ -820,6 +842,11 @@ function openFlowFromShortcut(event) {
     return;
   }
 
+  const activeSection = flowSections[flowStep - 1];
+  const activeHeading = activeSection ? activeSection.querySelector("h3") : null;
+  if (activeHeading) {
+    activeHeading.focus({ preventScroll: true });
+  }
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   flowPanel.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
@@ -1136,6 +1163,7 @@ let currentFilter = "all";
 let activeModalReportId = "";
 
 const myReportsEmpty = document.querySelector("#myReportsEmpty");
+const myReportsHeading = document.querySelector("#myReportsHeading");
 const myReportsList = document.querySelector("#myReportsList");
 const myReportsStatus = document.querySelector("#myReportsStatus");
 const filterButtons = document.querySelectorAll(".filter-button");
@@ -1310,9 +1338,17 @@ function toggleReportStatus(reportId) {
   const report = myReports.find((item) => item.id === reportId);
   if (!report) return null;
 
-  const nextStatus = report.status === "cancelled" ? "active" : "cancelled";
+  const previousStatus = report.status;
+  const nextStatus = previousStatus === "cancelled" ? "active" : "cancelled";
   report.status = nextStatus;
-  saveMyReports();
+
+  if (!saveMyReports()) {
+    report.status = previousStatus;
+    myReportsStatus.textContent =
+      `${report.id} 제보 상태를 저장하지 못했어요. 기존 상태는 그대로 유지되니 잠시 뒤 다시 시도해 주세요.`;
+    return null;
+  }
+
   renderMyReportsList();
 
   const actionNotice = nextStatus === "cancelled"
@@ -1384,6 +1420,25 @@ reportModalToggleStatus.addEventListener("click", () => {
     syncReportModal(updated);
   }
 });
+
+if (flowDoneListLink) {
+  flowDoneListLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (window.location.hash !== "#myReports") {
+      window.location.hash = "#myReports";
+    } else {
+      updateCurrentNav();
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector("#myReports").scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start"
+    });
+    if (myReportsHeading) {
+      myReportsHeading.focus({ preventScroll: true });
+    }
+  });
+}
 
 myReportsList.addEventListener("click", handleMyReportsListClick);
 renderMyReportsList();

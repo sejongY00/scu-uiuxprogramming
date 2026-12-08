@@ -771,6 +771,7 @@ h3 {
   font-size: 14px;
   font-weight: 700;
   text-align: center;
+  word-break: keep-all;
 }
 
 .flow-steps li.is-current {
@@ -1090,6 +1091,10 @@ h3 {
 }
 
 /* ---------- 내 제보 목록 & 데이터 기반 카드 ---------- */
+.my-reports-section h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .report-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1525,8 +1530,16 @@ h3 {
     padding: 16px;
   }
 
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+
   .flow-steps li {
+    padding: 8px 6px;
     font-size: 13px;
+    white-space: nowrap;
   }
 
   .flow-actions {
@@ -1535,6 +1548,7 @@ h3 {
 
   .flow-actions .primary-button,
   .flow-actions .secondary-button,
+  .flow-actions .text-button,
   #flowStart {
     width: 100%;
     min-height: 48px;
